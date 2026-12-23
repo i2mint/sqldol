@@ -1,36 +1,36 @@
 {
   "schema_version": 1,
-  "built_at": "2026-11-23T03:15:56Z",
+  "built_at": "2026-12-23T16:02:57Z",
   "package": {
     "name": "sqldol",
-    "version": "0.1.16",
+    "version": "0.1.17",
     "display_name": "sqldol",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "47c39a44473e9a24f967b93bbb98ce78d76893c8",
-    "short_commit": "47c39a4",
+    "commit": "2befde1c1ec523cb2df41b62e8a31948abe25e49",
+    "short_commit": "2befde1",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/sqldol",
-    "commit_url": "https://github.com/i2mint/sqldol/commit/47c39a44473e9a24f967b93bbb98ce78d76893c8",
+    "commit_url": "https://github.com/i2mint/sqldol/commit/2befde1c1ec523cb2df41b62e8a31948abe25e49",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/sqldol",
-    "sha": "47c39a44473e9a24f967b93bbb98ce78d76893c8",
+    "sha": "2befde1c1ec523cb2df41b62e8a31948abe25e49",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "45104794218",
-    "run_url": "https://github.com/i2mint/sqldol/actions/runs/45104794218",
+    "run_id": "51375754896",
+    "run_url": "https://github.com/i2mint/sqldol/actions/runs/51375754896",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.23",
+    "epythet": "0.2.28",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -61,15 +61,13 @@
   "pypi": {
     "checked": true,
     "latest": "0.1.17",
-    "relation": "behind",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/sqldol && cd sqldol\ngit checkout 47c39a44473e9a24f967b93bbb98ce78d76893c8\npip install \"epythet==0.2.23\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/sqldol && cd sqldol\ngit checkout 2befde1c1ec523cb2df41b62e8a31948abe25e49\npip install \"epythet==0.2.28\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.1.16) is behind the latest release on PyPI (0.1.17): `pip install sqldol` gives newer code than these docs describe."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }

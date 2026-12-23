@@ -57,7 +57,7 @@ Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueEr
 
 An operation that answers in the persister’s coordinates was given a wrapped store (i2mint/sqldol#3).
 
-### sqldol.ops.query(store, , leaf_coordinates=False)
+### sqldol.ops.query(store, `*`, leaf_coordinates=False)
 
 The SQLAlchemy `Query` over the table of `store`’s persister (rows are ORM objects).
 

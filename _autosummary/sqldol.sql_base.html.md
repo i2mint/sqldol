@@ -58,7 +58,7 @@ TypeError: RowKey is immutable (it is hashable): build a new one
 
 #### clear() → None.  Remove all items from D.
 
-#### pop(k) → v, remove specified key and return the corresponding value.
+#### pop(`[d]`k) → v, remove specified key and return the corresponding value.
 
 If the key is not found, return the default if given; otherwise,
 raise a KeyError.
@@ -76,7 +76,7 @@ Insert key with a value of default if key is not in the dictionary.
 
 Return the value for key if key is in the dictionary, else default.
 
-#### update(\*\*F) → None.  Update D from mapping/iterable E and F.
+#### update(`[E]`\*\*F) → None.  Update D from mapping/iterable E and F.
 
 If E is present and has a .keys() method, then does:  for k in E.keys(): D[k] = E[k]
 If E is present and lacks a .keys() method, then does:  for k, v in E: D[k] = v
@@ -238,7 +238,7 @@ raise `ValueError` at call time, before any row is requested.
 [(1,), (2,), (3,)]
 ```
 
-### sqldol.sql_base.validate_sql_identifier(name, , pattern=re.compile('(?=[\\\\w$]\*[^\\\\W\\\\d])[\\\\w$]+(\\\\.(?=[\\\\w$]\*[^\\\\W\\\\d])[\\\\w$]+)?'))
+### sqldol.sql_base.validate_sql_identifier(name, `*`, pattern=re.compile('(?=[\\\\w$]\*[^\\\\W\\\\d])[\\\\w$]+(\\\\.(?=[\\\\w$]\*[^\\\\W\\\\d])[\\\\w$]+)?'))
 
 Return `name` if it is safe to write into raw SQL text, else raise `ValueError`.
 

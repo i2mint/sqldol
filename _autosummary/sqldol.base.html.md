@@ -24,7 +24,7 @@ Bases: [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collec
 
 Here, keys are column names and values are column values
 
-### *class* sqldol.base.SqlBaseKvReader(engine, table_name, key_columns=None, value_columns=None, filt=None, , missing_key_policy='empty')
+### *class* sqldol.base.SqlBaseKvReader(engine, table_name, key_columns=None, value_columns=None, filt=None, `*`, missing_key_policy='empty')
 
 Bases: [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)
 
@@ -42,7 +42,7 @@ The `missing_key_policy` keyword decides what a lookup of an absent key does:
 - `'raise'` raises `KeyError`, which is what `collections.abc.Mapping`
   requires and what makes `in` and `get` truthful.
 
-### *class* sqldol.base.SqlBaseKvStore(engine, table_name, key_columns=None, value_columns=None, filt=None, , missing_key_policy='empty')
+### *class* sqldol.base.SqlBaseKvStore(engine, table_name, key_columns=None, value_columns=None, filt=None, `*`, missing_key_policy='empty')
 
 Bases: [`SqlBaseKvReader`](#sqldol.base.SqlBaseKvReader), [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
 

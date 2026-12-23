@@ -82,7 +82,7 @@ Each table is read into memory whole (`reader[table]`, and one table at a time b
 |------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
 | [`AccessReadError`](#sqldol.access.AccessReadError)             | A backend could not read the file (or one of its tables).                           |
 
-### *class* sqldol.access.AccessColumns(path_or_reader, , backend=None)
+### *class* sqldol.access.AccessColumns(path_or_reader, `*`, backend=None)
 
 Bases: [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)
 
@@ -99,7 +99,7 @@ Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#Runti
 
 A backend could not read the file (or one of its tables).
 
-### *class* sqldol.access.AccessReader(path, , backend=None)
+### *class* sqldol.access.AccessReader(path, `*`, backend=None)
 
 Bases: [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)
 
@@ -119,7 +119,7 @@ Bases: [`ImportError`](https://docs.python.org/3/builtins/exceptions.html#Import
 
 No backend that can read Access files is available (or the one asked for is not).
 
-### sqldol.access.access_engine(path_or_reader, , sqlite_path=None, backend=None, tables=None)
+### sqldol.access.access_engine(path_or_reader, `*`, sqlite_path=None, backend=None, tables=None)
 
 Copy an Access file’s tables into SQLite and return the SQLAlchemy `Engine`.
 
@@ -133,7 +133,7 @@ Copy an Access file’s tables into SQLite and return the SQLAlchemy `Engine`.
 
 The engine is a snapshot: writing through it changes the copy, never the Access file.
 
-### sqldol.access.check_requirements(, verbose=True)
+### sqldol.access.check_requirements(`*`, verbose=True)
 
 Which Access backends this machine has; prints how to get the missing ones.
 
