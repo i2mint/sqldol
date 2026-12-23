@@ -32,3 +32,8 @@ def test_a_new_row_whose_value_names_another_key_is_refused(store):
     with pytest.raises(ValueError, match="not the key's"):
         store["u1"] = {"id": "u2", "name": "x"}
     assert list(store) == []
+
+
+def test_the_column_of_a_key_may_be_in_another_case(store):
+    store[{"ID": "u1"}] = {"name": "x"}
+    assert list(store) == ["u1"]

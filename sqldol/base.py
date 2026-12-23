@@ -190,7 +190,6 @@ def _validate_missing_key_policy(missing_key_policy) -> MissingKeyPolicy:
 
 
 # TODO: Make SqlBaseKvReader into a context manager. See https://github.com/i2mint/dol/discussions/49#discussioncomment-8658626
-# TODO: Implement filt. (Needs to filt iter, len, and getitem.
 # TODO: Refactor idea: Make a query class and a query executor class. Two layers below SqlBaseKvReader.
 # TODO: Extend key_columns to be multiple
 # TODO: Handle single and multiple key and value columns to avoid 1-tuples
@@ -199,7 +198,9 @@ def _validate_missing_key_policy(missing_key_policy) -> MissingKeyPolicy:
 class SqlBaseKvReader(Mapping):
     """A mapping view of a table,
     where keys are values from a key column and values are values from a value column.
-    There's also a filter function that can be used to filter the rows.
+    ``filt``, a condition on the columns (e.g. ``sqlalchemy.column("age") > 30``), keeps
+    only the rows that meet it: the others are not iterated, counted nor looked up. It
+    is for reading: a write (see ``SqlBaseKvStore``) acts on all the rows of its key.
 
     The ``missing_key_policy`` keyword decides what a lookup of an absent key does:
 
@@ -240,9 +241,12 @@ class SqlBaseKvReader(Mapping):
         self._prepare()
 
     def _prepare(self):
-        self._table_selection_query = select(self.table)
+        self._table_selection_query = self._filtered(select(self.table))
         self._key_index = self._column_names.index(self.key_columns)
         self._value_indices = list(map(self._column_names.index, self.value_columns))
+
+    def _filtered(self, query):
+        return query if self.filt is None else query.where(self.filt)
 
     def _extract_key(self, row):
         return row[self._key_index]
@@ -259,7 +263,7 @@ class SqlBaseKvReader(Mapping):
     def __len__(self):
         # Note: A SELECT's ``rowcount`` is -1 on drivers that don't pre-buffer
         # results (SQLite, for one), so the row count has to be asked for directly.
-        query = select(func.count()).select_from(self.table)
+        query = self._filtered(select(func.count()).select_from(self.table))
         with self.engine.connect() as connection:
             return connection.execute(query).scalar_one()
 
@@ -346,6 +350,7 @@ class SqlBaseKvStore(SqlBaseKvReader, MutableMapping):
     def _new_row(self, key, value) -> dict:
         """The columns of ``value`` with those of ``key``, which it need not repeat."""
         key_values = key if isinstance(key, Mapping) else {self.key_columns: key}
+        key_values = {self._key_column(c).name: v for c, v in key_values.items()}
         for col, key_value in key_values.items():
             if col in value and value[col] != key_value:
                 raise ValueError(
@@ -359,7 +364,7 @@ class SqlBaseKvStore(SqlBaseKvReader, MutableMapping):
         A new row holds the key too: a ``ValueError`` if ``value`` names another one.
         """
         filter = self._mk_column_filter(key)
-        query = self._table_selection_query.where(filter)
+        query = select(self.table).where(filter)
 
         with self.engine.connect() as connection:
             # Note: Existence is asked of the rows themselves, not of ``rowcount``,
