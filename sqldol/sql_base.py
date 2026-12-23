@@ -586,6 +586,22 @@ class SQLAlchemyPersister(KvPersister):
         finally:
             self._prefetch = previous
 
+    @contextmanager
+    def _usable_after_failure(self):
+        """Roll the session back when the block fails, then raise the failure again.
+
+        SQLAlchemy refuses every use of a session after a failed flush or commit until it
+        is rolled back. Without ``autocommit`` the transaction is the caller's: then only
+        one that the failure has already ended is rolled back, so pending changes are not
+        dropped for an error that left them intact.
+        """
+        try:
+            yield
+        except Exception:
+            if self.autocommit or not self.session.is_active:
+                self.session.rollback()
+            raise
+
     def _ident_of_row(self, row):
         return tuple(getattr(row, name) for name in self._key_fields)
 
@@ -618,7 +634,9 @@ class SQLAlchemyPersister(KvPersister):
         return row if state.persistent and state.identity == ident else None
 
     def __getitem__(self, k):
-        doc = self._prefetched_row(k) or self._query.filter_by(**k).first()
+        query = self._query.filter_by(**k)
+        with self._usable_after_failure():
+            doc = self._prefetched_row(k) or query.first()
         # todo: think of intuitive way of selecting many by 1 (or some) of many keys
         if not doc:
             raise KeyError(f"No document found for query: {k}")
@@ -639,9 +657,11 @@ class SQLAlchemyPersister(KvPersister):
         which is what the inherited scan answered too.
         """
         try:
-            return self._query.filter_by(**k).first() is not None
+            query = self._query.filter_by(**k)
         except (TypeError, sqlalchemy.exc.InvalidRequestError):
             return False
+        with self._usable_after_failure():
+            return query.first() is not None
 
     def __setitem__(self, k, v):
         try:
@@ -653,15 +673,18 @@ class SQLAlchemyPersister(KvPersister):
             for key, value in v.items():
                 setattr(doc, key, value)
 
-        if self.autocommit:
-            self.session.commit()
+        self._commit_if_autocommit()
 
     def __delitem__(self, k):
         doc = self[k]
         self.session.delete(doc)
 
+        self._commit_if_autocommit()
+
+    def _commit_if_autocommit(self):
         if self.autocommit:
-            self.session.commit()
+            with self._usable_after_failure():
+                self.session.commit()
 
     def __iter__(self):
         """Iterate the **keys** of the rows: ``RowKey`` dicts of ``{key_field: value}``.
@@ -672,15 +695,18 @@ class SQLAlchemyPersister(KvPersister):
         """
         key_fields = list(self._key_fields)
         columns = [getattr(self.table, name) for name in key_fields]
-        for values in self.session.query(*columns):
-            yield RowKey(zip(key_fields, values))
+        with self._usable_after_failure():
+            for values in self.session.query(*columns):
+                yield RowKey(zip(key_fields, values))
 
     def iter_rows(self):
         """Iterate the ORM row objects (what ``__iter__`` used to yield)."""
-        yield from self._query
+        with self._usable_after_failure():
+            yield from self._query
 
     def __len__(self):
-        return self._query.count()
+        with self._usable_after_failure():
+            return self._query.count()
 
     # def __del__(self):
     #     self.teardown()
