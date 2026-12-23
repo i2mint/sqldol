@@ -17,6 +17,7 @@ from sqlalchemy import (
 )
 
 from sqlalchemy import Table, Column, MetaData
+from sqlalchemy.sql.elements import Grouping, TextClause
 from sqldol.util import ensure_engine, rows_iter, EngineSpec
 
 
@@ -246,7 +247,12 @@ class SqlBaseKvReader(Mapping):
         self._value_indices = list(map(self._column_names.index, self.value_columns))
 
     def _filtered(self, query):
-        return query if self.filt is None else query.where(self.filt)
+        if self.filt is None:
+            return query
+        filt = self.filt
+        if isinstance(filt, TextClause):  # it may hold an OR: keep it together
+            filt = Grouping(filt)
+        return query.where(filt)
 
     def _extract_key(self, row):
         return row[self._key_index]
@@ -347,12 +353,22 @@ class SqlBaseKvStore(SqlBaseKvReader, MutableMapping):
             raise TypeError(msg)
         return self._key_column(self.key_columns) == key
 
+    def _is_same(self, column_name, a, b) -> bool:
+        """Whether two values are one in a column: ``1`` and ``"1"`` are if it has ints."""
+        if a == b or isinstance(a, str) == isinstance(b, str):
+            return a == b
+        try:
+            of_column = self.table.c[column_name].type.python_type
+            return of_column(a) == of_column(b)
+        except (NotImplementedError, TypeError, ValueError, ArithmeticError):
+            return False
+
     def _new_row(self, key, value) -> dict:
         """The columns of ``value`` with those of ``key``, which it need not repeat."""
         key_values = key if isinstance(key, Mapping) else {self.key_columns: key}
         key_values = {self._key_column(c).name: v for c, v in key_values.items()}
         for col, key_value in key_values.items():
-            if col in value and value[col] != key_value:
+            if col in value and not self._is_same(col, value[col], key_value):
                 raise ValueError(
                     f"The value's {col!r} ({value[col]!r}) is not the key's ({key_value!r})"
                 )

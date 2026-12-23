@@ -25,6 +25,13 @@ def test_only_the_rows_that_meet_filt_are_there(engine, filt):
     assert [list(rows) for rows in reader.values()] == [[["b", 40]]]
 
 
+def test_a_text_with_an_or_is_kept_together(engine):
+    kwargs = dict(filt=text("age > 30 OR age < 5"), missing_key_policy="raise")
+    reader = SqlBaseKvReader(engine, "users", "id", **kwargs)
+    assert list(reader) == ["b"] and len(reader) == 1
+    assert "a" not in reader and list(reader["b"]) == [["b", 40]]
+
+
 def test_a_write_to_a_row_that_is_filtered_out_updates_it(engine):
     store = SqlDictStore(engine, "users", "id", filt=column("age") > 30)
     store["a"] = {"age": 50}
