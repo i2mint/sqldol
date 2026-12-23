@@ -1,6 +1,10 @@
 """A new row holds its key, whether or not the value repeats it."""
 
+from decimal import Decimal
+from uuid import UUID
+
 import pytest
+from sqlalchemy import Boolean, Column, Integer, MetaData, Numeric, String, Table, Uuid
 from sqlalchemy import create_engine, text
 
 from sqldol.stores import SqlDictStore
@@ -49,3 +53,35 @@ def test_a_key_repeated_in_another_type_is_the_same_key(key, repeated):
     assert list(store) == [1]
     with pytest.raises(ValueError, match="not the key's"):
         store["2"] = {"id": 3}
+
+
+ID = "12345678-1234-5678-1234-567812345678"
+
+
+@pytest.mark.parametrize(
+    "column_type, key, repeated, is_same",
+    [
+        (Numeric, "1.1", 1.1, True),
+        (Numeric, Decimal("1.1"), 1.1, True),
+        (Numeric, "1.10", Decimal("1.1"), True),
+        (Numeric, "1.1", 1.2, False),
+        (Uuid, ID, UUID(ID), True),
+        (Uuid, UUID(ID), ID.upper(), True),
+        (Uuid, UUID(ID), ID.replace("1", "2"), False),
+        (Integer, "abc", 5, False),
+        (Boolean, "0", True, False),
+        (String, 1, "1", True),
+    ],
+)
+def test_what_is_the_same_key_depends_on_the_column(column_type, key, repeated, is_same):
+    engine = create_engine("sqlite:///:memory:")
+    metadata = MetaData()
+    table = Table("n", metadata, Column("id", column_type))
+    metadata.create_all(engine)
+    store = SqlDictStore(engine, "n", key_columns="id")
+    store.table = table  # SQLite does not reflect every type
+    if is_same:
+        assert store._new_row(key, {"id": repeated}) == {"id": repeated}
+    else:
+        with pytest.raises(ValueError, match="not the key's"):
+            store._new_row(key, {"id": repeated})

@@ -17,7 +17,7 @@ from sqlalchemy import (
 )
 
 from sqlalchemy import Table, Column, MetaData
-from sqlalchemy.sql.elements import Grouping, TextClause
+from sqlalchemy.sql.elements import ClauseElement, Grouping
 from sqldol.util import ensure_engine, rows_iter, EngineSpec
 
 
@@ -250,7 +250,7 @@ class SqlBaseKvReader(Mapping):
         if self.filt is None:
             return query
         filt = self.filt
-        if isinstance(filt, TextClause):  # it may hold an OR: keep it together
+        if isinstance(filt, ClauseElement):  # a text in it may hold an OR
             filt = Grouping(filt)
         return query.where(filt)
 
@@ -355,11 +355,12 @@ class SqlBaseKvStore(SqlBaseKvReader, MutableMapping):
 
     def _is_same(self, column_name, a, b) -> bool:
         """Whether two values are one in a column: ``1`` and ``"1"`` are if it has ints."""
-        if a == b or isinstance(a, str) == isinstance(b, str):
-            return a == b
+        if a == b or str(a) == str(b):
+            return True
         try:
             of_column = self.table.c[column_name].type.python_type
-            return of_column(a) == of_column(b)
+            # not of a bool: any text but "" is True
+            return of_column is not bool and of_column(str(a)) == of_column(str(b))
         except (NotImplementedError, TypeError, ValueError, ArithmeticError):
             return False
 
