@@ -343,7 +343,21 @@ class SqlBaseKvStore(SqlBaseKvReader, MutableMapping):
             raise TypeError(msg)
         return self._key_column(self.key_columns) == key
 
+    def _new_row(self, key, value) -> dict:
+        """The columns of ``value`` with those of ``key``, which it need not repeat."""
+        key_values = key if isinstance(key, Mapping) else {self.key_columns: key}
+        for col, key_value in key_values.items():
+            if col in value and value[col] != key_value:
+                raise ValueError(
+                    f"The value's {col!r} ({value[col]!r}) is not the key's ({key_value!r})"
+                )
+        return {**key_values, **value}
+
     def __setitem__(self, key, value):
+        """Write the columns of ``value`` in the row of ``key``, or in a new row.
+
+        A new row holds the key too: a ``ValueError`` if ``value`` names another one.
+        """
         filter = self._mk_column_filter(key)
         query = self._table_selection_query.where(filter)
 
@@ -358,7 +372,7 @@ class SqlBaseKvStore(SqlBaseKvReader, MutableMapping):
             if key_is_present:
                 query = update(self.table).values(**value).where(filter)
             else:
-                query = insert(self.table).values(**value)
+                query = insert(self.table).values(**self._new_row(key, value))
 
             connection.execute(query)
             connection.commit()  # TODO: Add in the context manager?
