@@ -105,10 +105,10 @@ def test_a_lost_connection_is_raised_once(tmp_path, autocommit):
 
     engine = store.session.get_bind()
     sqlalchemy.event.listen(engine, "handle_error", lose_connection)
-    sqlalchemy.event.listen(engine, "before_cursor_execute", fail)
+    sqlalchemy.event.listen(engine, "do_execute", fail)
     with pytest.raises(sqlalchemy.exc.OperationalError):
         len(store)
-    sqlalchemy.event.remove(engine, "before_cursor_execute", fail)
+    sqlalchemy.event.remove(engine, "do_execute", fail)
     sqlalchemy.event.remove(engine, "handle_error", lose_connection)
     assert len(store) == 1
     store.session.close()
