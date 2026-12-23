@@ -574,8 +574,14 @@ class SQLAlchemyPersister(KvPersister):
                 )
                 for row in self._query.filter(cond):
                     rows[self._ident_of_row(row)] = row
-            except (TypeError, sqlalchemy.exc.SQLAlchemyError):
+            except TypeError:
                 continue  # keys the database cannot compare: looked up one by one
+            except sqlalchemy.exc.SQLAlchemyError as error:
+                ended = self._ended_transaction(error)
+                if self.autocommit or ended:
+                    self.session.rollback()
+                if ended:  # not about these keys: e.g. a pending write was refused
+                    raise
         return rows
 
     @contextmanager
@@ -593,14 +599,20 @@ class SQLAlchemyPersister(KvPersister):
         SQLAlchemy refuses every use of a session after a failed flush or commit until it
         is rolled back. Without ``autocommit`` the transaction is the caller's: then only
         one that the failure has already ended is rolled back, so pending changes are not
-        dropped for an error that left them intact.
+        dropped for an error that left them intact. With it, edits of a row that were not
+        written through the store are dropped too.
         """
         try:
             yield
-        except Exception:
-            if self.autocommit or not self.session.is_active:
+        except Exception as error:
+            if self.autocommit or self._ended_transaction(error):
                 self.session.rollback()
             raise
+
+    def _ended_transaction(self, error) -> bool:
+        """Whether ``error`` ended the transaction: a failed flush, or a lost connection."""
+        lost_connection = getattr(error, "connection_invalidated", False)
+        return lost_connection or not self.session.is_active
 
     def _ident_of_row(self, row):
         return tuple(getattr(row, name) for name in self._key_fields)
@@ -634,9 +646,12 @@ class SQLAlchemyPersister(KvPersister):
         return row if state.persistent and state.identity == ident else None
 
     def __getitem__(self, k):
-        query = self._query.filter_by(**k)
         with self._usable_after_failure():
-            doc = self._prefetched_row(k) or query.first()
+            doc = self._prefetched_row(k)
+        if doc is None:
+            query = self._query.filter_by(**k)
+            with self._usable_after_failure():
+                doc = query.first()
         # todo: think of intuitive way of selecting many by 1 (or some) of many keys
         if not doc:
             raise KeyError(f"No document found for query: {k}")
