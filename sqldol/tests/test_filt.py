@@ -1,7 +1,7 @@
 """``filt`` keeps only some rows of a table."""
 
 import pytest
-from sqlalchemy import column, create_engine, text
+from sqlalchemy import and_, column, create_engine, literal_column, text
 
 from sqldol.base import SqlBaseKvReader
 from sqldol.stores import SqlDictStore
@@ -25,8 +25,14 @@ def test_only_the_rows_that_meet_filt_are_there(engine, filt):
     assert [list(rows) for rows in reader.values()] == [[["b", 40]]]
 
 
-def test_a_text_with_an_or_is_kept_together(engine):
-    kwargs = dict(filt=text("age > 30 OR age < 5"), missing_key_policy="raise")
+OR = "age > 30 OR age < 5"
+
+
+@pytest.mark.parametrize(
+    "filt", [text(OR), literal_column(OR), and_(text(OR), column("id") != "zz")]
+)
+def test_a_text_with_an_or_is_kept_together(engine, filt):
+    kwargs = dict(filt=filt, missing_key_policy="raise")
     reader = SqlBaseKvReader(engine, "users", "id", **kwargs)
     assert list(reader) == ["b"] and len(reader) == 1
     assert "a" not in reader and list(reader["b"]) == [["b", 40]]
