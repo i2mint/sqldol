@@ -1,5 +1,6 @@
 """Base objects for sqldol"""
 
+from datetime import date, datetime
 from typing import Union, List, Literal
 from collections.abc import Iterable, Iterable, Mapping, Sized, MutableMapping
 from sqlalchemy import (
@@ -17,6 +18,7 @@ from sqlalchemy import (
 )
 
 from sqlalchemy import Table, Column, MetaData
+from sqlalchemy.sql.elements import ClauseElement, Grouping
 from sqldol.util import ensure_engine, rows_iter, EngineSpec
 
 
@@ -190,7 +192,6 @@ def _validate_missing_key_policy(missing_key_policy) -> MissingKeyPolicy:
 
 
 # TODO: Make SqlBaseKvReader into a context manager. See https://github.com/i2mint/dol/discussions/49#discussioncomment-8658626
-# TODO: Implement filt. (Needs to filt iter, len, and getitem.
 # TODO: Refactor idea: Make a query class and a query executor class. Two layers below SqlBaseKvReader.
 # TODO: Extend key_columns to be multiple
 # TODO: Handle single and multiple key and value columns to avoid 1-tuples
@@ -199,7 +200,11 @@ def _validate_missing_key_policy(missing_key_policy) -> MissingKeyPolicy:
 class SqlBaseKvReader(Mapping):
     """A mapping view of a table,
     where keys are values from a key column and values are values from a value column.
-    There's also a filter function that can be used to filter the rows.
+    ``filt``, a condition on the columns (e.g. ``sqlalchemy.column("age") > 30``), keeps
+    only the rows that meet it: the others are not iterated, counted nor looked up. Its
+    columns are named so, not taken from a ``Table`` of your own: the query would then be
+    about two tables. It is for reading: a write (see ``SqlBaseKvStore``) acts on all the
+    rows of its key.
 
     The ``missing_key_policy`` keyword decides what a lookup of an absent key does:
 
@@ -240,9 +245,16 @@ class SqlBaseKvReader(Mapping):
         self._prepare()
 
     def _prepare(self):
-        self._table_selection_query = select(self.table)
+        self._table_selection_query = self._filtered(select(self.table))
         self._key_index = self._column_names.index(self.key_columns)
         self._value_indices = list(map(self._column_names.index, self.value_columns))
+
+    def _filtered(self, query):
+        if self.filt is None:
+            return query
+        # and_: a boolean column alone becomes a comparison where the database needs
+        # one (SQL Server). Grouping: a text in it may hold an OR.
+        return query.where(Grouping(and_(self.filt)))
 
     def _extract_key(self, row):
         return row[self._key_index]
@@ -259,7 +271,7 @@ class SqlBaseKvReader(Mapping):
     def __len__(self):
         # Note: A SELECT's ``rowcount`` is -1 on drivers that don't pre-buffer
         # results (SQLite, for one), so the row count has to be asked for directly.
-        query = select(func.count()).select_from(self.table)
+        query = self._filtered(select(func.count()).select_from(self.table))
         with self.engine.connect() as connection:
             return connection.execute(query).scalar_one()
 
@@ -343,9 +355,55 @@ class SqlBaseKvStore(SqlBaseKvReader, MutableMapping):
             raise TypeError(msg)
         return self._key_column(self.key_columns) == key
 
+    def _is_same(self, column_name, a, b) -> bool:
+        """Whether two values are one in a column: ``1`` and ``"1"`` are if it has ints.
+
+        An SQL expression counts as the same: only the database knows its value.
+        """
+        if isinstance(a, ClauseElement) or isinstance(b, ClauseElement):
+            return True
+        if a is None or b is None:
+            return a is b
+        if a == b or str(a) == str(b):
+            return True
+        try:
+            of_column = self.table.c[column_name].type.python_type
+            if of_column is bool:  # any text but "" would be True
+                return False
+            if issubclass(of_column, date):  # datetime too
+                a, b = (datetime.fromisoformat(str(x)) for x in (a, b))
+                return a == b if of_column is datetime else a.date() == b.date()
+            return of_column(str(a)) == of_column(str(b))
+        except (NotImplementedError, TypeError, ValueError, ArithmeticError):
+            return False
+
+    def _new_row(self, key, value) -> dict:
+        """The columns of ``value`` with those of ``key``, which it need not repeat."""
+        key = key if isinstance(key, Mapping) else {self.key_columns: key}
+        columns = [(self._key_column(name), v) for name, v in key.items()]
+        key_values = {
+            c.name: v
+            for c, v in columns
+            # not written: what the database computes, and a None that cannot be a key
+            # (it stands for a key that the database gives, or the value)
+            if c.computed is None
+            and not (v is None and (c.primary_key or not c.nullable))
+        }
+        for col, key_value in key_values.items():
+            if col in value and not self._is_same(col, value[col], key_value):
+                raise ValueError(
+                    f"The value's {col!r} ({value[col]!r}) is not the key's ({key_value!r})"
+                )
+        return {**key_values, **value}
+
     def __setitem__(self, key, value):
+        """Write the columns of ``value`` in the row of ``key``, or in a new row.
+
+        A new row holds the key too: a ``ValueError`` if ``value`` names another one
+        (a key that the database computes is neither written nor checked).
+        """
         filter = self._mk_column_filter(key)
-        query = self._table_selection_query.where(filter)
+        query = select(self.table).where(filter)
 
         with self.engine.connect() as connection:
             # Note: Existence is asked of the rows themselves, not of ``rowcount``,
@@ -358,7 +416,7 @@ class SqlBaseKvStore(SqlBaseKvReader, MutableMapping):
             if key_is_present:
                 query = update(self.table).values(**value).where(filter)
             else:
-                query = insert(self.table).values(**value)
+                query = insert(self.table).values(**self._new_row(key, value))
 
             connection.execute(query)
             connection.commit()  # TODO: Add in the context manager?
