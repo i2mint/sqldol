@@ -1,5 +1,6 @@
 """Base objects for sqldol"""
 
+from datetime import date, datetime
 from typing import Union, List, Literal
 from collections.abc import Iterable, Iterable, Mapping, Sized, MutableMapping
 from sqlalchemy import (
@@ -250,8 +251,10 @@ class SqlBaseKvReader(Mapping):
         if self.filt is None:
             return query
         filt = self.filt
-        if isinstance(filt, ClauseElement):  # a text in it may hold an OR
-            filt = Grouping(filt)
+        if isinstance(filt, ClauseElement):
+            # and_: a boolean column alone becomes a comparison where the database
+            # needs one (SQL Server). Grouping: a text in it may hold an OR.
+            filt = Grouping(and_(filt))
         return query.where(filt)
 
     def _extract_key(self, row):
@@ -354,13 +357,24 @@ class SqlBaseKvStore(SqlBaseKvReader, MutableMapping):
         return self._key_column(self.key_columns) == key
 
     def _is_same(self, column_name, a, b) -> bool:
-        """Whether two values are one in a column: ``1`` and ``"1"`` are if it has ints."""
+        """Whether two values are one in a column: ``1`` and ``"1"`` are if it has ints.
+
+        An SQL expression counts as the same: only the database knows its value.
+        """
+        if isinstance(a, ClauseElement) or isinstance(b, ClauseElement):
+            return True
+        if a is None or b is None:
+            return a is b
         if a == b or str(a) == str(b):
             return True
         try:
             of_column = self.table.c[column_name].type.python_type
-            # not of a bool: any text but "" is True
-            return of_column is not bool and of_column(str(a)) == of_column(str(b))
+            if of_column is bool:  # any text but "" would be True
+                return False
+            if issubclass(of_column, date):  # datetime too
+                a, b = (datetime.fromisoformat(str(x)) for x in (a, b))
+                return a == b if of_column is datetime else a.date() == b.date()
+            return of_column(str(a)) == of_column(str(b))
         except (NotImplementedError, TypeError, ValueError, ArithmeticError):
             return False
 

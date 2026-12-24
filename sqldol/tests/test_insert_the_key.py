@@ -1,12 +1,14 @@
 """A new row holds its key, whether or not the value repeats it."""
 
+from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 
 import pytest
-from sqlalchemy import Boolean, Column, Integer, MetaData, Numeric, String, Table, Uuid
-from sqlalchemy import create_engine, text
+from sqlalchemy import Boolean, Column, Date, DateTime, Integer, MetaData, Numeric
+from sqlalchemy import String, Table, Uuid, create_engine, func, text
 
+from sqldol.base import SqlBaseKvStore
 from sqldol.stores import SqlDictStore
 
 
@@ -55,7 +57,8 @@ def test_a_key_repeated_in_another_type_is_the_same_key(key, repeated):
         store["2"] = {"id": 3}
 
 
-ID = "12345678-1234-5678-1234-567812345678"
+ID = "abcdef78-1234-5678-1234-567812345678"
+DAY, NOON = date(2024, 1, 2), datetime(2024, 1, 2, 12)
 
 
 @pytest.mark.parametrize(
@@ -71,6 +74,17 @@ ID = "12345678-1234-5678-1234-567812345678"
         (Integer, "abc", 5, False),
         (Boolean, "0", True, False),
         (String, 1, "1", True),
+        (String, "None", None, False),
+        (String, None, "None", False),
+        (String, None, None, True),
+        (Date, DAY, datetime(2024, 1, 2), True),
+        (Date, DAY, NOON, True),  # the column holds the day only
+        (Date, "2024-01-02", DAY, True),
+        (Date, DAY, datetime(2024, 1, 3), False),
+        (Date, DAY, "tomorrow", False),
+        (DateTime, DAY, datetime(2024, 1, 2), True),
+        (DateTime, "2024-01-02 12:00", NOON, True),
+        (DateTime, DAY, NOON, False),
     ],
 )
 def test_what_is_the_same_key_depends_on_the_column(column_type, key, repeated, is_same):
@@ -78,10 +92,25 @@ def test_what_is_the_same_key_depends_on_the_column(column_type, key, repeated, 
     metadata = MetaData()
     table = Table("n", metadata, Column("id", column_type))
     metadata.create_all(engine)
-    store = SqlDictStore(engine, "n", key_columns="id")
+    store = SqlBaseKvStore(engine, "n", key_columns="id")
     store.table = table  # SQLite does not reflect every type
     if is_same:
         assert store._new_row(key, {"id": repeated}) == {"id": repeated}
     else:
         with pytest.raises(ValueError, match="not the key's"):
             store._new_row(key, {"id": repeated})
+
+
+def test_an_expression_that_repeats_the_key_is_left_to_the_database(store):
+    store["u1"] = {"id": func.lower("U1"), "name": "x"}
+    assert list(store) == ["u1"]
+
+
+def test_a_date_key_may_be_repeated_as_a_datetime():
+    engine = create_engine("sqlite:///:memory:")
+    metadata = MetaData()
+    Table("days", metadata, Column("day", Date), Column("v", Integer))
+    metadata.create_all(engine)
+    store = SqlDictStore(engine, "days", key_columns="day")
+    store[DAY] = {"day": datetime(2024, 1, 2), "v": 1}
+    assert store[DAY] == {"day": DAY, "v": 1}

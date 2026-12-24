@@ -1,7 +1,8 @@
 """``filt`` keeps only some rows of a table."""
 
 import pytest
-from sqlalchemy import and_, column, create_engine, literal_column, text
+from sqlalchemy import Boolean, and_, column, create_engine, literal_column, text
+from sqlalchemy.dialects import mssql
 
 from sqldol.base import SqlBaseKvReader
 from sqldol.stores import SqlDictStore
@@ -43,3 +44,9 @@ def test_a_write_to_a_row_that_is_filtered_out_updates_it(engine):
     store["a"] = {"age": 50}
     assert sorted(store) == ["a", "b"]
     assert len(SqlDictStore(engine, "users", "id")) == 2
+
+
+def test_a_boolean_column_alone_is_a_condition_for_sql_server(engine):
+    reader = SqlBaseKvReader(engine, "users", "id", filt=column("active", Boolean))
+    query = str(reader._table_selection_query.compile(dialect=mssql.dialect()))
+    assert query.endswith("WHERE (active = 1)")
