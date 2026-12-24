@@ -399,7 +399,8 @@ class SqlBaseKvStore(SqlBaseKvReader, MutableMapping):
     def __setitem__(self, key, value):
         """Write the columns of ``value`` in the row of ``key``, or in a new row.
 
-        A new row holds the key too: a ``ValueError`` if ``value`` names another one.
+        A new row holds the key too: a ``ValueError`` if ``value`` names another one
+        (a key that the database computes is neither written nor checked).
         """
         filter = self._mk_column_filter(key)
         query = select(self.table).where(filter)
