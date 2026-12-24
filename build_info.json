@@ -1,36 +1,36 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-23T16:02:57Z",
+  "built_at": "2026-12-24T08:21:39Z",
   "package": {
     "name": "sqldol",
-    "version": "0.1.17",
+    "version": "0.1.18",
     "display_name": "sqldol",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "2befde1c1ec523cb2df41b62e8a31948abe25e49",
-    "short_commit": "2befde1",
+    "commit": "d8b68f2a9f93f719609d7c61171a212bc6330133",
+    "short_commit": "d8b68f2",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/sqldol",
-    "commit_url": "https://github.com/i2mint/sqldol/commit/2befde1c1ec523cb2df41b62e8a31948abe25e49",
+    "commit_url": "https://github.com/i2mint/sqldol/commit/d8b68f2a9f93f719609d7c61171a212bc6330133",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/sqldol",
-    "sha": "2befde1c1ec523cb2df41b62e8a31948abe25e49",
+    "sha": "d8b68f2a9f93f719609d7c61171a212bc6330133",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "51375754896",
-    "run_url": "https://github.com/i2mint/sqldol/actions/runs/51375754896",
+    "run_id": "51544295395",
+    "run_url": "https://github.com/i2mint/sqldol/actions/runs/51544295395",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.28",
+    "epythet": "0.2.32",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -60,11 +60,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.1.17",
+    "latest": "0.1.18",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/sqldol && cd sqldol\ngit checkout 2befde1c1ec523cb2df41b62e8a31948abe25e49\npip install \"epythet==0.2.28\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/sqldol && cd sqldol\ngit checkout d8b68f2a9f93f719609d7c61171a212bc6330133\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

@@ -13,7 +13,7 @@
 - [sqldol.sql_base](_autosummary/sqldol.sql_base.html.md): Independent legacy DOLs
 - [sqldol.stores](_autosummary/sqldol.stores.html.md): Higher level stores for sql data
 - [sqldol.util](_autosummary/sqldol.util.html.md): Utils for sqldol
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-23 16:02 UTC from commit 2befde1 on branch master, for sqldo...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 08:21 UTC from commit d8b68f2 on branch master, for sqldo...
 
 ## Optional
 

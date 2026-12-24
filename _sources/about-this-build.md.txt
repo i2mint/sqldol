@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-23 16:02 UTC** from commit <a href="https://github.com/i2mint/sqldol/commit/2befde1c1ec523cb2df41b62e8a31948abe25e49"><code>2befde1</code></a> on branch <code>master</code>, for **sqldol 0.1.17** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-24 08:21 UTC** from commit <a href="https://github.com/i2mint/sqldol/commit/d8b68f2a9f93f719609d7c61171a212bc6330133"><code>d8b68f2</code></a> on branch <code>master</code>, for **sqldol 0.1.18** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,7 +15,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/i2mint/sqldol/commit/2befde1c1ec523cb2df41b62e8a31948abe25e49"><code>2befde1c1ec523cb2df41b62e8a31948abe25e49</code></a> |
+| Commit | <a href="https://github.com/i2mint/sqldol/commit/d8b68f2a9f93f719609d7c61171a212bc6330133"><code>d8b68f2a9f93f719609d7c61171a212bc6330133</code></a> |
 | Branch | <code>master</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -26,15 +26,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>i2mint/sqldol</code> |
-| Run | <a href="https://github.com/i2mint/sqldol/actions/runs/51375754896">51375754896</a> |
+| Run | <a href="https://github.com/i2mint/sqldol/actions/runs/51544295395">51544295395</a> |
 | Ref | <code>refs/heads/master</code> |
-| Event commit | <code>2befde1c1ec523cb2df41b62e8a31948abe25e49</code> (in the history of the built commit) |
+| Event commit | <code>d8b68f2a9f93f719609d7c61171a212bc6330133</code> (in the history of the built commit) |
 
 ## Tools
 
 | | |
 |---|---|
-| epythet | 0.2.28 |
+| epythet | 0.2.32 |
 | Sphinx | 9.1.1 |
 | docutils | 0.22.4 |
 | Python | 3.12.16 |
@@ -53,14 +53,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/sqldol/0.1.17/">0.1.17</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/sqldol/0.1.18/">0.1.18</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/sqldol && cd sqldol
-git checkout 2befde1c1ec523cb2df41b62e8a31948abe25e49
-pip install "epythet==0.2.28"
+git checkout d8b68f2a9f93f719609d7c61171a212bc6330133
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

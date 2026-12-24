@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-23 16:02 UTC** from commit 2befde1 on branch master, for **sqldol 0.1.17** (from pyproject.toml).
+This documentation was built on **2026-12-24 08:21 UTC** from commit d8b68f2 on branch master, for **sqldol 0.1.18** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 2befde1c1ec523cb2df41b62e8a31948abe25e49 |
+| Commit              | d8b68f2a9f93f719609d7c61171a212bc6330133 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,15 +20,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/sqldol                                                                 |
-| Run          | 51375754896                                                                   |
+| Run          | 51544295395                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 2befde1c1ec523cb2df41b62e8a31948abe25e49 (in the history of the built commit) |
+| Event commit | d8b68f2a9f93f719609d7c61171a212bc6330133 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.28  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -47,14 +47,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.1.17, the same as the documented version.
+Latest release: 0.1.18, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/sqldol && cd sqldol
-git checkout 2befde1c1ec523cb2df41b62e8a31948abe25e49
-pip install "epythet==0.2.28"
+git checkout d8b68f2a9f93f719609d7c61171a212bc6330133
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

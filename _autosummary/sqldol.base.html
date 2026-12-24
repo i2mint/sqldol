@@ -167,7 +167,11 @@
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
 <p>A mapping view of a table,
 where keys are values from a key column and values are values from a value column.
-There’s also a filter function that can be used to filter the rows.</p>
+<code class="docutils literal notranslate"><span class="pre">filt</span></code>, a condition on the columns (e.g. <code class="docutils literal notranslate"><span class="pre">sqlalchemy.column("age")</span> <span class="pre">&gt;</span> <span class="pre">30</span></code>), keeps
+only the rows that meet it: the others are not iterated, counted nor looked up. Its
+columns are named so, not taken from a <code class="docutils literal notranslate"><span class="pre">Table</span></code> of your own: the query would then be
+about two tables. It is for reading: a write (see <code class="docutils literal notranslate"><span class="pre">SqlBaseKvStore</span></code>) acts on all the
+rows of its key.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">missing_key_policy</span></code> keyword decides what a lookup of an absent key does:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">'empty'</span></code> (the default) returns an empty result. This is the historical
@@ -230,7 +234,7 @@ requires and what makes <code class="docutils literal notranslate"><span class="
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=71734efd"></script>
+<script src="../_static/documentation_options.js?v=9969ed3f"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

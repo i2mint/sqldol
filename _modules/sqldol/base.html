@@ -168,398 +168,456 @@
       <h1>Source code for sqldol.base</h1><div class="highlight"><pre>
 <span></span><code><span id="line-1"><span class="sd">"""Base objects for sqldol"""</span>
 </span><span id="line-2">
-</span><span id="line-3"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Union</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Literal</span>
-</span><span id="line-4"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Sized</span><span class="p">,</span> <span class="n">MutableMapping</span>
-</span><span id="line-5"><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-</span><span id="line-6">    <span class="n">Table</span><span class="p">,</span>
-</span><span id="line-7">    <span class="n">MetaData</span><span class="p">,</span>
-</span><span id="line-8">    <span class="n">delete</span><span class="p">,</span>
-</span><span id="line-9">    <span class="n">select</span><span class="p">,</span>
-</span><span id="line-10">    <span class="n">insert</span><span class="p">,</span>
-</span><span id="line-11">    <span class="n">exists</span><span class="p">,</span>
-</span><span id="line-12">    <span class="n">update</span><span class="p">,</span>
-</span><span id="line-13">    <span class="n">func</span><span class="p">,</span>
-</span><span id="line-14">    <span class="n">Engine</span><span class="p">,</span>
-</span><span id="line-15">    <span class="n">Column</span><span class="p">,</span>
-</span><span id="line-16">    <span class="n">and_</span><span class="p">,</span>
-</span><span id="line-17"><span class="p">)</span>
-</span><span id="line-18">
-</span><span id="line-19"><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">Table</span><span class="p">,</span> <span class="n">Column</span><span class="p">,</span> <span class="n">MetaData</span>
-</span><span id="line-20"><span class="kn">from</span><span class="w"> </span><span class="nn">sqldol.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">ensure_engine</span><span class="p">,</span> <span class="n">rows_iter</span><span class="p">,</span> <span class="n">EngineSpec</span>
-</span><span id="line-21">
-</span><span id="line-22">
+</span><span id="line-3"><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">date</span><span class="p">,</span> <span class="n">datetime</span>
+</span><span id="line-4"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Union</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Literal</span>
+</span><span id="line-5"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Sized</span><span class="p">,</span> <span class="n">MutableMapping</span>
+</span><span id="line-6"><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="line-7">    <span class="n">Table</span><span class="p">,</span>
+</span><span id="line-8">    <span class="n">MetaData</span><span class="p">,</span>
+</span><span id="line-9">    <span class="n">delete</span><span class="p">,</span>
+</span><span id="line-10">    <span class="n">select</span><span class="p">,</span>
+</span><span id="line-11">    <span class="n">insert</span><span class="p">,</span>
+</span><span id="line-12">    <span class="n">exists</span><span class="p">,</span>
+</span><span id="line-13">    <span class="n">update</span><span class="p">,</span>
+</span><span id="line-14">    <span class="n">func</span><span class="p">,</span>
+</span><span id="line-15">    <span class="n">Engine</span><span class="p">,</span>
+</span><span id="line-16">    <span class="n">Column</span><span class="p">,</span>
+</span><span id="line-17">    <span class="n">and_</span><span class="p">,</span>
+</span><span id="line-18"><span class="p">)</span>
+</span><span id="line-19">
+</span><span id="line-20"><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">Table</span><span class="p">,</span> <span class="n">Column</span><span class="p">,</span> <span class="n">MetaData</span>
+</span><span id="line-21"><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy.sql.elements</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClauseElement</span><span class="p">,</span> <span class="n">Grouping</span>
+</span><span id="line-22"><span class="kn">from</span><span class="w"> </span><span class="nn">sqldol.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">ensure_engine</span><span class="p">,</span> <span class="n">rows_iter</span><span class="p">,</span> <span class="n">EngineSpec</span>
+</span><span id="line-23">
+</span><span id="line-24">
 <div class="viewcode-block" id="TablesDol">
 <a class="viewcode-back" href="../../_autosummary/sqldol.base.html#sqldol.base.TablesDol">[docs]</a>
-</span><span id="line-23"><span class="k">class</span><span class="w"> </span><span class="nc">TablesDol</span><span class="p">(</span><span class="n">Mapping</span><span class="p">):</span>
-</span><span id="line-24">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">engine</span><span class="p">:</span> <span class="n">EngineSpec</span><span class="p">,</span> <span class="n">metadata</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="line-25">        <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">=</span> <span class="n">ensure_engine</span><span class="p">(</span><span class="n">engine</span><span class="p">)</span>
-</span><span id="line-26">        <span class="bp">self</span><span class="o">.</span><span class="n">metadata</span> <span class="o">=</span> <span class="n">metadata</span> <span class="ow">or</span> <span class="n">MetaData</span><span class="p">()</span>
-</span><span id="line-27">        <span class="bp">self</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">reflect</span><span class="p">(</span><span class="n">bind</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="p">)</span>
-</span><span id="line-28">
-</span><span id="line-29">    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
-</span><span id="line-30">        <span class="c1"># return PostgresBaseKvReader(self.engine, key)</span>
-</span><span id="line-31">        <span class="c1"># Or do something with this and wrap_kvs, because then it's all ops</span>
-</span><span id="line-32">        <span class="c1"># on self.metadata.tables</span>
-</span><span id="line-33">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
-</span><span id="line-34">
-</span><span id="line-35">    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="line-36">        <span class="k">return</span> <span class="nb">iter</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">tables</span><span class="p">)</span>
-</span><span id="line-37">
-</span><span id="line-38">    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="line-39">        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">tables</span><span class="p">)</span></div>
+</span><span id="line-25"><span class="k">class</span><span class="w"> </span><span class="nc">TablesDol</span><span class="p">(</span><span class="n">Mapping</span><span class="p">):</span>
+</span><span id="line-26">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">engine</span><span class="p">:</span> <span class="n">EngineSpec</span><span class="p">,</span> <span class="n">metadata</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="line-27">        <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">=</span> <span class="n">ensure_engine</span><span class="p">(</span><span class="n">engine</span><span class="p">)</span>
+</span><span id="line-28">        <span class="bp">self</span><span class="o">.</span><span class="n">metadata</span> <span class="o">=</span> <span class="n">metadata</span> <span class="ow">or</span> <span class="n">MetaData</span><span class="p">()</span>
+</span><span id="line-29">        <span class="bp">self</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">reflect</span><span class="p">(</span><span class="n">bind</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="p">)</span>
+</span><span id="line-30">
+</span><span id="line-31">    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
+</span><span id="line-32">        <span class="c1"># return PostgresBaseKvReader(self.engine, key)</span>
+</span><span id="line-33">        <span class="c1"># Or do something with this and wrap_kvs, because then it's all ops</span>
+</span><span id="line-34">        <span class="c1"># on self.metadata.tables</span>
+</span><span id="line-35">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+</span><span id="line-36">
+</span><span id="line-37">    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="line-38">        <span class="k">return</span> <span class="nb">iter</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">tables</span><span class="p">)</span>
+</span><span id="line-39">
+</span><span id="line-40">    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="line-41">        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">tables</span><span class="p">)</span></div>
 
-</span><span id="line-40">
-</span><span id="line-41">
-</span><span id="line-42"><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">Table</span><span class="p">,</span> <span class="n">Column</span>
+</span><span id="line-42">
 </span><span id="line-43">
-</span><span id="line-44">
+</span><span id="line-44"><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">Table</span><span class="p">,</span> <span class="n">Column</span>
+</span><span id="line-45">
+</span><span id="line-46">
 <div class="viewcode-block" id="TableColumnsDol">
 <a class="viewcode-back" href="../../_autosummary/sqldol.base.html#sqldol.base.TableColumnsDol">[docs]</a>
-</span><span id="line-45"><span class="k">class</span><span class="w"> </span><span class="nc">TableColumnsDol</span><span class="p">(</span><span class="n">Mapping</span><span class="p">):</span>
-</span><span id="line-46">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">table</span><span class="p">:</span> <span class="n">Table</span><span class="p">):</span>
-</span><span id="line-47">        <span class="bp">self</span><span class="o">.</span><span class="n">table</span> <span class="o">=</span> <span class="n">table</span>
-</span><span id="line-48">
-</span><span id="line-49">    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span id="line-50"><span class="w">        </span><span class="sd">"""Yields the column names of the table."""</span>
-</span><span id="line-51">        <span class="k">return</span> <span class="p">(</span><span class="n">column_obj</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">column_obj</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">c</span><span class="p">)</span>
-</span><span id="line-52">
-</span><span id="line-53">    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">column_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Column</span><span class="p">:</span>
-</span><span id="line-54"><span class="w">        </span><span class="sd">"""Returns the column object corresponding to the column_name."""</span>
-</span><span id="line-55">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">c</span><span class="p">[</span><span class="n">column_name</span><span class="p">]</span>
-</span><span id="line-56">
-</span><span id="line-57">    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-</span><span id="line-58"><span class="w">        </span><span class="sd">"""Number of columns of the table."""</span>
-</span><span id="line-59">        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">c</span><span class="p">)</span>
-</span><span id="line-60">
-</span><span id="line-61">    <span class="k">def</span><span class="w"> </span><span class="fm">__contains__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">column_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="line-62"><span class="w">        </span><span class="sd">"""Returns True if the column name exists in the table."""</span>
-</span><span id="line-63">        <span class="k">return</span> <span class="n">column_name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">c</span></div>
+</span><span id="line-47"><span class="k">class</span><span class="w"> </span><span class="nc">TableColumnsDol</span><span class="p">(</span><span class="n">Mapping</span><span class="p">):</span>
+</span><span id="line-48">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">table</span><span class="p">:</span> <span class="n">Table</span><span class="p">):</span>
+</span><span id="line-49">        <span class="bp">self</span><span class="o">.</span><span class="n">table</span> <span class="o">=</span> <span class="n">table</span>
+</span><span id="line-50">
+</span><span id="line-51">    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span id="line-52"><span class="w">        </span><span class="sd">"""Yields the column names of the table."""</span>
+</span><span id="line-53">        <span class="k">return</span> <span class="p">(</span><span class="n">column_obj</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">column_obj</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">c</span><span class="p">)</span>
+</span><span id="line-54">
+</span><span id="line-55">    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">column_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Column</span><span class="p">:</span>
+</span><span id="line-56"><span class="w">        </span><span class="sd">"""Returns the column object corresponding to the column_name."""</span>
+</span><span id="line-57">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">c</span><span class="p">[</span><span class="n">column_name</span><span class="p">]</span>
+</span><span id="line-58">
+</span><span id="line-59">    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+</span><span id="line-60"><span class="w">        </span><span class="sd">"""Number of columns of the table."""</span>
+</span><span id="line-61">        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">c</span><span class="p">)</span>
+</span><span id="line-62">
+</span><span id="line-63">    <span class="k">def</span><span class="w"> </span><span class="fm">__contains__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">column_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="line-64"><span class="w">        </span><span class="sd">"""Returns True if the column name exists in the table."""</span>
+</span><span id="line-65">        <span class="k">return</span> <span class="n">column_name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">c</span></div>
 
-</span><span id="line-64">
-</span><span id="line-65">
-</span><span id="line-66"><span class="k">def</span><span class="w"> </span><span class="nf">ensure_table_and_engine</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">engine</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Table</span><span class="p">:</span>
-</span><span id="line-67">    <span class="k">if</span> <span class="n">engine</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-68">        <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">Table</span><span class="p">),</span> <span class="p">(</span>
-</span><span id="line-69">            <span class="s2">"If engine is not provided, table must be a Table object"</span>
-</span><span id="line-70">        <span class="p">)</span>
-</span><span id="line-71">        <span class="n">engine</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">bind</span>
-</span><span id="line-72">    <span class="k">else</span><span class="p">:</span>
-</span><span id="line-73">        <span class="n">engine</span> <span class="o">=</span> <span class="n">ensure_engine</span><span class="p">(</span><span class="n">engine</span><span class="p">)</span>
-</span><span id="line-74">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="line-75">        <span class="k">try</span><span class="p">:</span>
-</span><span id="line-76">            <span class="n">table</span> <span class="o">=</span> <span class="n">Table</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">MetaData</span><span class="p">(),</span> <span class="n">autoload_with</span><span class="o">=</span><span class="n">engine</span><span class="p">)</span>
-</span><span id="line-77">        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span id="line-78">            <span class="n">table</span> <span class="o">=</span> <span class="n">Table</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">MetaData</span><span class="p">())</span>
-</span><span id="line-79">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">Table</span><span class="p">):</span>
-</span><span id="line-80">        <span class="k">return</span> <span class="n">table</span><span class="p">,</span> <span class="n">engine</span>
-</span><span id="line-81">    <span class="k">else</span><span class="p">:</span>
-</span><span id="line-82">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"table must be a string or a Table object, not </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">table</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-83">
-</span><span id="line-84">
-</span><span id="line-85"><span class="c1"># from sqldol</span>
-</span><span id="line-86"><span class="k">class</span><span class="w"> </span><span class="nc">TableRows</span><span class="p">(</span><span class="n">Sized</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">):</span>
-</span><span id="line-87">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">table</span><span class="p">:</span> <span class="n">Table</span><span class="p">,</span> <span class="n">filt</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">engine</span><span class="p">:</span> <span class="n">Engine</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
-</span><span id="line-88">        <span class="n">table</span><span class="p">,</span> <span class="n">engine</span> <span class="o">=</span> <span class="n">ensure_table_and_engine</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">engine</span><span class="p">)</span>
-</span><span id="line-89">        <span class="k">if</span> <span class="n">engine</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-90">            <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">bind</span>
-</span><span id="line-91">        <span class="k">else</span><span class="p">:</span>
-</span><span id="line-92">            <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">=</span> <span class="n">ensure_engine</span><span class="p">(</span><span class="n">engine</span><span class="p">)</span>
-</span><span id="line-93">
-</span><span id="line-94">        <span class="bp">self</span><span class="o">.</span><span class="n">table</span> <span class="o">=</span> <span class="n">table</span>
-</span><span id="line-95">        <span class="bp">self</span><span class="o">.</span><span class="n">filt</span> <span class="o">=</span> <span class="n">filt</span>
-</span><span id="line-96">
-</span><span id="line-97">    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="line-98">        <span class="k">with</span> <span class="n">rows_iter</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">filt</span><span class="p">,</span> <span class="n">engine</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="p">)</span> <span class="k">as</span> <span class="n">result</span><span class="p">:</span>
-</span><span id="line-99">            <span class="k">yield from</span> <span class="n">result</span>
-</span><span id="line-100">
-</span><span id="line-101">    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="line-102">        <span class="c1"># Note: Counted by the database, not read off a SELECT's ``rowcount``, which</span>
-</span><span id="line-103">        <span class="c1"># is -1 on drivers that don't pre-buffer results (SQLite, for one) -- so</span>
-</span><span id="line-104">        <span class="c1"># ``len()`` raised ``ValueError`` there instead of counting.</span>
-</span><span id="line-105">        <span class="n">query</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">func</span><span class="o">.</span><span class="n">count</span><span class="p">())</span><span class="o">.</span><span class="n">select_from</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="p">)</span>
-</span><span id="line-106">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">filt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-107">            <span class="n">query</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">filt</span><span class="p">)</span>
-</span><span id="line-108">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
-</span><span id="line-109">            <span class="k">return</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">)</span><span class="o">.</span><span class="n">scalar_one</span><span class="p">()</span>
-</span><span id="line-110">
-</span><span id="line-111">    <span class="nd">@property</span>
-</span><span id="line-112">    <span class="k">def</span><span class="w"> </span><span class="nf">table_name</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="line-113">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">name</span>
-</span><span id="line-114">
-</span><span id="line-115">    <span class="nd">@property</span>
-</span><span id="line-116">    <span class="k">def</span><span class="w"> </span><span class="nf">column_names</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="line-117">        <span class="k">return</span> <span class="p">[</span><span class="n">col</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">columns</span><span class="p">]</span>
-</span><span id="line-118">
-</span><span id="line-119">
-</span><span id="line-120"><span class="c1"># TODO: Extend TableRows to TableRowsReader by adding a __getitem__ method?</span>
+</span><span id="line-66">
+</span><span id="line-67">
+</span><span id="line-68"><span class="k">def</span><span class="w"> </span><span class="nf">ensure_table_and_engine</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">engine</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Table</span><span class="p">:</span>
+</span><span id="line-69">    <span class="k">if</span> <span class="n">engine</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-70">        <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">Table</span><span class="p">),</span> <span class="p">(</span>
+</span><span id="line-71">            <span class="s2">"If engine is not provided, table must be a Table object"</span>
+</span><span id="line-72">        <span class="p">)</span>
+</span><span id="line-73">        <span class="n">engine</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">bind</span>
+</span><span id="line-74">    <span class="k">else</span><span class="p">:</span>
+</span><span id="line-75">        <span class="n">engine</span> <span class="o">=</span> <span class="n">ensure_engine</span><span class="p">(</span><span class="n">engine</span><span class="p">)</span>
+</span><span id="line-76">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span id="line-77">        <span class="k">try</span><span class="p">:</span>
+</span><span id="line-78">            <span class="n">table</span> <span class="o">=</span> <span class="n">Table</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">MetaData</span><span class="p">(),</span> <span class="n">autoload_with</span><span class="o">=</span><span class="n">engine</span><span class="p">)</span>
+</span><span id="line-79">        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span id="line-80">            <span class="n">table</span> <span class="o">=</span> <span class="n">Table</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">MetaData</span><span class="p">())</span>
+</span><span id="line-81">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">Table</span><span class="p">):</span>
+</span><span id="line-82">        <span class="k">return</span> <span class="n">table</span><span class="p">,</span> <span class="n">engine</span>
+</span><span id="line-83">    <span class="k">else</span><span class="p">:</span>
+</span><span id="line-84">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"table must be a string or a Table object, not </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">table</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-85">
+</span><span id="line-86">
+</span><span id="line-87"><span class="c1"># from sqldol</span>
+</span><span id="line-88"><span class="k">class</span><span class="w"> </span><span class="nc">TableRows</span><span class="p">(</span><span class="n">Sized</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">):</span>
+</span><span id="line-89">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">table</span><span class="p">:</span> <span class="n">Table</span><span class="p">,</span> <span class="n">filt</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">engine</span><span class="p">:</span> <span class="n">Engine</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+</span><span id="line-90">        <span class="n">table</span><span class="p">,</span> <span class="n">engine</span> <span class="o">=</span> <span class="n">ensure_table_and_engine</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">engine</span><span class="p">)</span>
+</span><span id="line-91">        <span class="k">if</span> <span class="n">engine</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-92">            <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">bind</span>
+</span><span id="line-93">        <span class="k">else</span><span class="p">:</span>
+</span><span id="line-94">            <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">=</span> <span class="n">ensure_engine</span><span class="p">(</span><span class="n">engine</span><span class="p">)</span>
+</span><span id="line-95">
+</span><span id="line-96">        <span class="bp">self</span><span class="o">.</span><span class="n">table</span> <span class="o">=</span> <span class="n">table</span>
+</span><span id="line-97">        <span class="bp">self</span><span class="o">.</span><span class="n">filt</span> <span class="o">=</span> <span class="n">filt</span>
+</span><span id="line-98">
+</span><span id="line-99">    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="line-100">        <span class="k">with</span> <span class="n">rows_iter</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">filt</span><span class="p">,</span> <span class="n">engine</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="p">)</span> <span class="k">as</span> <span class="n">result</span><span class="p">:</span>
+</span><span id="line-101">            <span class="k">yield from</span> <span class="n">result</span>
+</span><span id="line-102">
+</span><span id="line-103">    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="line-104">        <span class="c1"># Note: Counted by the database, not read off a SELECT's ``rowcount``, which</span>
+</span><span id="line-105">        <span class="c1"># is -1 on drivers that don't pre-buffer results (SQLite, for one) -- so</span>
+</span><span id="line-106">        <span class="c1"># ``len()`` raised ``ValueError`` there instead of counting.</span>
+</span><span id="line-107">        <span class="n">query</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">func</span><span class="o">.</span><span class="n">count</span><span class="p">())</span><span class="o">.</span><span class="n">select_from</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="p">)</span>
+</span><span id="line-108">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">filt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-109">            <span class="n">query</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">filt</span><span class="p">)</span>
+</span><span id="line-110">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
+</span><span id="line-111">            <span class="k">return</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">)</span><span class="o">.</span><span class="n">scalar_one</span><span class="p">()</span>
+</span><span id="line-112">
+</span><span id="line-113">    <span class="nd">@property</span>
+</span><span id="line-114">    <span class="k">def</span><span class="w"> </span><span class="nf">table_name</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="line-115">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">name</span>
+</span><span id="line-116">
+</span><span id="line-117">    <span class="nd">@property</span>
+</span><span id="line-118">    <span class="k">def</span><span class="w"> </span><span class="nf">column_names</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="line-119">        <span class="k">return</span> <span class="p">[</span><span class="n">col</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">columns</span><span class="p">]</span>
+</span><span id="line-120">
 </span><span id="line-121">
-</span><span id="line-122">
+</span><span id="line-122"><span class="c1"># TODO: Extend TableRows to TableRowsReader by adding a __getitem__ method?</span>
+</span><span id="line-123">
+</span><span id="line-124">
 <div class="viewcode-block" id="PostgresBaseColumnsReader">
 <a class="viewcode-back" href="../../_autosummary/sqldol.base.html#sqldol.base.PostgresBaseColumnsReader">[docs]</a>
-</span><span id="line-123"><span class="k">class</span><span class="w"> </span><span class="nc">PostgresBaseColumnsReader</span><span class="p">(</span><span class="n">Mapping</span><span class="p">):</span>
-</span><span id="line-124"><span class="w">    </span><span class="sd">"""Here, keys are column names and values are column values"""</span>
-</span><span id="line-125">
-</span><span id="line-126">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">engine</span><span class="p">,</span> <span class="n">table_name</span><span class="p">):</span>
-</span><span id="line-127">        <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">=</span> <span class="n">ensure_engine</span><span class="p">(</span><span class="n">engine</span><span class="p">)</span>
-</span><span id="line-128">        <span class="bp">self</span><span class="o">.</span><span class="n">table_name</span> <span class="o">=</span> <span class="n">table_name</span>
-</span><span id="line-129">        <span class="bp">self</span><span class="o">.</span><span class="n">metadata</span> <span class="o">=</span> <span class="n">MetaData</span><span class="p">()</span>
-</span><span id="line-130">        <span class="bp">self</span><span class="o">.</span><span class="n">table</span> <span class="o">=</span> <span class="n">Table</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table_name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">metadata</span><span class="p">,</span> <span class="n">autoload_with</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="p">)</span>
-</span><span id="line-131">
-</span><span id="line-132">    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="line-133">        <span class="k">return</span> <span class="p">(</span><span class="n">column_obj</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">column_obj</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
-</span><span id="line-134">
-</span><span id="line-135">    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="line-136">        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
-</span><span id="line-137">
-</span><span id="line-138">    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">column_name</span><span class="p">):</span>
-</span><span id="line-139">        <span class="n">query</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="p">)</span><span class="o">.</span><span class="n">with_only_columns</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">c</span><span class="p">[</span><span class="n">column_name</span><span class="p">]])</span>
-</span><span id="line-140">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
-</span><span id="line-141">            <span class="n">result</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
-</span><span id="line-142">            <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span></div>
+</span><span id="line-125"><span class="k">class</span><span class="w"> </span><span class="nc">PostgresBaseColumnsReader</span><span class="p">(</span><span class="n">Mapping</span><span class="p">):</span>
+</span><span id="line-126"><span class="w">    </span><span class="sd">"""Here, keys are column names and values are column values"""</span>
+</span><span id="line-127">
+</span><span id="line-128">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">engine</span><span class="p">,</span> <span class="n">table_name</span><span class="p">):</span>
+</span><span id="line-129">        <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">=</span> <span class="n">ensure_engine</span><span class="p">(</span><span class="n">engine</span><span class="p">)</span>
+</span><span id="line-130">        <span class="bp">self</span><span class="o">.</span><span class="n">table_name</span> <span class="o">=</span> <span class="n">table_name</span>
+</span><span id="line-131">        <span class="bp">self</span><span class="o">.</span><span class="n">metadata</span> <span class="o">=</span> <span class="n">MetaData</span><span class="p">()</span>
+</span><span id="line-132">        <span class="bp">self</span><span class="o">.</span><span class="n">table</span> <span class="o">=</span> <span class="n">Table</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table_name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">metadata</span><span class="p">,</span> <span class="n">autoload_with</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="p">)</span>
+</span><span id="line-133">
+</span><span id="line-134">    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="line-135">        <span class="k">return</span> <span class="p">(</span><span class="n">column_obj</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">column_obj</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
+</span><span id="line-136">
+</span><span id="line-137">    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="line-138">        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
+</span><span id="line-139">
+</span><span id="line-140">    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">column_name</span><span class="p">):</span>
+</span><span id="line-141">        <span class="n">query</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="p">)</span><span class="o">.</span><span class="n">with_only_columns</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">c</span><span class="p">[</span><span class="n">column_name</span><span class="p">]])</span>
+</span><span id="line-142">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
+</span><span id="line-143">            <span class="n">result</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
+</span><span id="line-144">            <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span></div>
 
-</span><span id="line-143">
-</span><span id="line-144">        <span class="c1"># # TODO: Finish</span>
-</span><span id="line-145">        <span class="c1"># query = select(self.table).with_only_columns([self.table.c[key]])</span>
-</span><span id="line-146">        <span class="c1"># with self.engine.connect() as connection:</span>
-</span><span id="line-147">        <span class="c1">#     result = connection.execute(query)</span>
-</span><span id="line-148">        <span class="c1">#     return result.fetchall()</span>
-</span><span id="line-149">
-</span><span id="line-150">
-</span><span id="line-151"><span class="k">def</span><span class="w"> </span><span class="nf">_get_primary_key_of_table</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">table_name</span><span class="p">,</span> <span class="n">metadata</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="line-152">    <span class="n">metadata</span> <span class="o">=</span> <span class="n">metadata</span> <span class="ow">or</span> <span class="n">MetaData</span><span class="p">()</span>
-</span><span id="line-153">    <span class="n">metadata</span><span class="o">.</span><span class="n">reflect</span><span class="p">(</span><span class="n">bind</span><span class="o">=</span><span class="n">engine</span><span class="p">)</span>
-</span><span id="line-154">    <span class="n">table</span> <span class="o">=</span> <span class="n">metadata</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="n">table_name</span><span class="p">]</span>
-</span><span id="line-155">    <span class="k">return</span> <span class="p">[</span><span class="n">key</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">table</span><span class="o">.</span><span class="n">primary_key</span><span class="o">.</span><span class="n">columns</span><span class="p">]</span>
-</span><span id="line-156">
-</span><span id="line-157">
-</span><span id="line-158"><span class="k">def</span><span class="w"> </span><span class="nf">_get_columns_of_table</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">table_name</span><span class="p">,</span> <span class="n">metadata</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="line-159">    <span class="n">tables</span> <span class="o">=</span> <span class="n">TablesDol</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">metadata</span><span class="p">)</span>
-</span><span id="line-160">    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">TableColumnsDol</span><span class="p">(</span><span class="n">tables</span><span class="p">[</span><span class="n">table_name</span><span class="p">]))</span>
-</span><span id="line-161">
-</span><span id="line-162">
-</span><span id="line-163"><span class="k">def</span><span class="w"> </span><span class="nf">_validate_key_columns</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">table_name</span><span class="p">,</span> <span class="n">key_columns</span><span class="p">):</span>
-</span><span id="line-164">    <span class="c1"># TODO: Could do more. For example, use primary key by default if it exists,</span>
-</span><span id="line-165">    <span class="c1">#   and/or check the unique keys, etc.</span>
-</span><span id="line-166">    <span class="k">if</span> <span class="n">key_columns</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-167">        <span class="n">column_names</span> <span class="o">=</span> <span class="n">_get_columns_of_table</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">table_name</span><span class="p">)</span>
-</span><span id="line-168">        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-169">            <span class="sa">f</span><span class="s2">"You need to specify key_columns. "</span>
-</span><span id="line-170">            <span class="sa">f</span><span class="s2">"The columns of </span><span class="si">{</span><span class="n">table_name</span><span class="si">}</span><span class="s2"> are </span><span class="si">{</span><span class="n">column_names</span><span class="si">}</span><span class="s2">."</span>
-</span><span id="line-171">        <span class="p">)</span>
-</span><span id="line-172">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-</span><span id="line-173">
-</span><span id="line-174">    <span class="k">return</span> <span class="n">key_columns</span>
+</span><span id="line-145">
+</span><span id="line-146">        <span class="c1"># # TODO: Finish</span>
+</span><span id="line-147">        <span class="c1"># query = select(self.table).with_only_columns([self.table.c[key]])</span>
+</span><span id="line-148">        <span class="c1"># with self.engine.connect() as connection:</span>
+</span><span id="line-149">        <span class="c1">#     result = connection.execute(query)</span>
+</span><span id="line-150">        <span class="c1">#     return result.fetchall()</span>
+</span><span id="line-151">
+</span><span id="line-152">
+</span><span id="line-153"><span class="k">def</span><span class="w"> </span><span class="nf">_get_primary_key_of_table</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">table_name</span><span class="p">,</span> <span class="n">metadata</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="line-154">    <span class="n">metadata</span> <span class="o">=</span> <span class="n">metadata</span> <span class="ow">or</span> <span class="n">MetaData</span><span class="p">()</span>
+</span><span id="line-155">    <span class="n">metadata</span><span class="o">.</span><span class="n">reflect</span><span class="p">(</span><span class="n">bind</span><span class="o">=</span><span class="n">engine</span><span class="p">)</span>
+</span><span id="line-156">    <span class="n">table</span> <span class="o">=</span> <span class="n">metadata</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="n">table_name</span><span class="p">]</span>
+</span><span id="line-157">    <span class="k">return</span> <span class="p">[</span><span class="n">key</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">table</span><span class="o">.</span><span class="n">primary_key</span><span class="o">.</span><span class="n">columns</span><span class="p">]</span>
+</span><span id="line-158">
+</span><span id="line-159">
+</span><span id="line-160"><span class="k">def</span><span class="w"> </span><span class="nf">_get_columns_of_table</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">table_name</span><span class="p">,</span> <span class="n">metadata</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="line-161">    <span class="n">tables</span> <span class="o">=</span> <span class="n">TablesDol</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">metadata</span><span class="p">)</span>
+</span><span id="line-162">    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">TableColumnsDol</span><span class="p">(</span><span class="n">tables</span><span class="p">[</span><span class="n">table_name</span><span class="p">]))</span>
+</span><span id="line-163">
+</span><span id="line-164">
+</span><span id="line-165"><span class="k">def</span><span class="w"> </span><span class="nf">_validate_key_columns</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">table_name</span><span class="p">,</span> <span class="n">key_columns</span><span class="p">):</span>
+</span><span id="line-166">    <span class="c1"># TODO: Could do more. For example, use primary key by default if it exists,</span>
+</span><span id="line-167">    <span class="c1">#   and/or check the unique keys, etc.</span>
+</span><span id="line-168">    <span class="k">if</span> <span class="n">key_columns</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-169">        <span class="n">column_names</span> <span class="o">=</span> <span class="n">_get_columns_of_table</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">table_name</span><span class="p">)</span>
+</span><span id="line-170">        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-171">            <span class="sa">f</span><span class="s2">"You need to specify key_columns. "</span>
+</span><span id="line-172">            <span class="sa">f</span><span class="s2">"The columns of </span><span class="si">{</span><span class="n">table_name</span><span class="si">}</span><span class="s2"> are </span><span class="si">{</span><span class="n">column_names</span><span class="si">}</span><span class="s2">."</span>
+</span><span id="line-173">        <span class="p">)</span>
+</span><span id="line-174">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 </span><span id="line-175">
-</span><span id="line-176">
-</span><span id="line-177"><span class="n">MissingKeyPolicy</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"empty"</span><span class="p">,</span> <span class="s2">"raise"</span><span class="p">]</span>
-</span><span id="line-178"><span class="n">_missing_key_policies</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"empty"</span><span class="p">,</span> <span class="s2">"raise"</span><span class="p">)</span>
-</span><span id="line-179">
-</span><span id="line-180">
-</span><span id="line-181"><span class="k">def</span><span class="w"> </span><span class="nf">_validate_missing_key_policy</span><span class="p">(</span><span class="n">missing_key_policy</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MissingKeyPolicy</span><span class="p">:</span>
-</span><span id="line-182"><span class="w">    </span><span class="sd">"""Validate a ``missing_key_policy`` at construction time, not at lookup time."""</span>
-</span><span id="line-183">    <span class="k">if</span> <span class="n">missing_key_policy</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_missing_key_policies</span><span class="p">:</span>
-</span><span id="line-184">        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-185">            <span class="sa">f</span><span class="s2">"missing_key_policy must be one of </span><span class="si">{</span><span class="n">_missing_key_policies</span><span class="si">}</span><span class="s2">, "</span>
-</span><span id="line-186">            <span class="sa">f</span><span class="s2">"not </span><span class="si">{</span><span class="n">missing_key_policy</span><span class="si">!r}</span><span class="s2">"</span>
-</span><span id="line-187">        <span class="p">)</span>
-</span><span id="line-188">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-</span><span id="line-189">    <span class="k">return</span> <span class="n">missing_key_policy</span>
-</span><span id="line-190">
-</span><span id="line-191">
-</span><span id="line-192"><span class="c1"># TODO: Make SqlBaseKvReader into a context manager. See https://github.com/i2mint/dol/discussions/49#discussioncomment-8658626</span>
-</span><span id="line-193"><span class="c1"># TODO: Implement filt. (Needs to filt iter, len, and getitem.</span>
-</span><span id="line-194"><span class="c1"># TODO: Refactor idea: Make a query class and a query executor class. Two layers below SqlBaseKvReader.</span>
-</span><span id="line-195"><span class="c1"># TODO: Extend key_columns to be multiple</span>
-</span><span id="line-196"><span class="c1"># TODO: Handle single and multiple key and value columns to avoid 1-tuples</span>
-</span><span id="line-197"><span class="c1"># TODO: Do we waste time opening and closing connections</span>
-</span><span id="line-198"><span class="c1">#       (perhaps we should make the whole SqlBaseKvReader a context manager?)</span>
+</span><span id="line-176">    <span class="k">return</span> <span class="n">key_columns</span>
+</span><span id="line-177">
+</span><span id="line-178">
+</span><span id="line-179"><span class="n">MissingKeyPolicy</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"empty"</span><span class="p">,</span> <span class="s2">"raise"</span><span class="p">]</span>
+</span><span id="line-180"><span class="n">_missing_key_policies</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"empty"</span><span class="p">,</span> <span class="s2">"raise"</span><span class="p">)</span>
+</span><span id="line-181">
+</span><span id="line-182">
+</span><span id="line-183"><span class="k">def</span><span class="w"> </span><span class="nf">_validate_missing_key_policy</span><span class="p">(</span><span class="n">missing_key_policy</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MissingKeyPolicy</span><span class="p">:</span>
+</span><span id="line-184"><span class="w">    </span><span class="sd">"""Validate a ``missing_key_policy`` at construction time, not at lookup time."""</span>
+</span><span id="line-185">    <span class="k">if</span> <span class="n">missing_key_policy</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_missing_key_policies</span><span class="p">:</span>
+</span><span id="line-186">        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-187">            <span class="sa">f</span><span class="s2">"missing_key_policy must be one of </span><span class="si">{</span><span class="n">_missing_key_policies</span><span class="si">}</span><span class="s2">, "</span>
+</span><span id="line-188">            <span class="sa">f</span><span class="s2">"not </span><span class="si">{</span><span class="n">missing_key_policy</span><span class="si">!r}</span><span class="s2">"</span>
+</span><span id="line-189">        <span class="p">)</span>
+</span><span id="line-190">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+</span><span id="line-191">    <span class="k">return</span> <span class="n">missing_key_policy</span>
+</span><span id="line-192">
+</span><span id="line-193">
+</span><span id="line-194"><span class="c1"># TODO: Make SqlBaseKvReader into a context manager. See https://github.com/i2mint/dol/discussions/49#discussioncomment-8658626</span>
+</span><span id="line-195"><span class="c1"># TODO: Refactor idea: Make a query class and a query executor class. Two layers below SqlBaseKvReader.</span>
+</span><span id="line-196"><span class="c1"># TODO: Extend key_columns to be multiple</span>
+</span><span id="line-197"><span class="c1"># TODO: Handle single and multiple key and value columns to avoid 1-tuples</span>
+</span><span id="line-198"><span class="c1"># TODO: Do we waste time opening and closing connections</span>
+</span><span id="line-199"><span class="c1">#       (perhaps we should make the whole SqlBaseKvReader a context manager?)</span>
 <div class="viewcode-block" id="SqlBaseKvReader">
 <a class="viewcode-back" href="../../_autosummary/sqldol.base.html#sqldol.base.SqlBaseKvReader">[docs]</a>
-</span><span id="line-199"><span class="k">class</span><span class="w"> </span><span class="nc">SqlBaseKvReader</span><span class="p">(</span><span class="n">Mapping</span><span class="p">):</span>
-</span><span id="line-200"><span class="w">    </span><span class="sd">"""A mapping view of a table,</span>
-</span><span id="line-201"><span class="sd">    where keys are values from a key column and values are values from a value column.</span>
-</span><span id="line-202"><span class="sd">    There's also a filter function that can be used to filter the rows.</span>
-</span><span id="line-203">
-</span><span id="line-204"><span class="sd">    The ``missing_key_policy`` keyword decides what a lookup of an absent key does:</span>
-</span><span id="line-205">
-</span><span id="line-206"><span class="sd">    - ``'empty'`` (the default) returns an empty result. This is the historical</span>
-</span><span id="line-207"><span class="sd">      behavior, kept as the default for backwards compatibility, but note that it</span>
-</span><span id="line-208"><span class="sd">      makes the inherited ``__contains__`` and ``get(key, default)`` lie: because</span>
-</span><span id="line-209"><span class="sd">      ``Mapping`` implements both in terms of ``__getitem__`` raising ``KeyError``,</span>
-</span><span id="line-210"><span class="sd">      every key looks present and ``get`` never returns its default.</span>
-</span><span id="line-211"><span class="sd">    - ``'raise'`` raises ``KeyError``, which is what ``collections.abc.Mapping``</span>
-</span><span id="line-212"><span class="sd">      requires and what makes ``in`` and ``get`` truthful.</span>
-</span><span id="line-213"><span class="sd">    """</span>
-</span><span id="line-214">
-</span><span id="line-215">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-</span><span id="line-216">        <span class="bp">self</span><span class="p">,</span>
-</span><span id="line-217">        <span class="n">engine</span><span class="p">,</span>
-</span><span id="line-218">        <span class="n">table_name</span><span class="p">,</span>
-</span><span id="line-219">        <span class="n">key_columns</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-220">        <span class="n">value_columns</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-221">        <span class="n">filt</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span id="line-222">        <span class="o">*</span><span class="p">,</span>
-</span><span id="line-223">        <span class="n">missing_key_policy</span><span class="p">:</span> <span class="n">MissingKeyPolicy</span> <span class="o">=</span> <span class="s2">"empty"</span><span class="p">,</span>
-</span><span id="line-224">    <span class="p">):</span>
-</span><span id="line-225">        <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">=</span> <span class="n">ensure_engine</span><span class="p">(</span><span class="n">engine</span><span class="p">)</span>
-</span><span id="line-226">        <span class="bp">self</span><span class="o">.</span><span class="n">missing_key_policy</span> <span class="o">=</span> <span class="n">_validate_missing_key_policy</span><span class="p">(</span><span class="n">missing_key_policy</span><span class="p">)</span>
-</span><span id="line-227">        <span class="bp">self</span><span class="o">.</span><span class="n">table_name</span> <span class="o">=</span> <span class="n">table_name</span>
-</span><span id="line-228">        <span class="n">key_columns</span> <span class="o">=</span> <span class="n">_validate_key_columns</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">table_name</span><span class="p">,</span> <span class="n">key_columns</span><span class="p">)</span>
-</span><span id="line-229">        <span class="bp">self</span><span class="o">.</span><span class="n">metadata</span> <span class="o">=</span> <span class="n">MetaData</span><span class="p">()</span>
-</span><span id="line-230">        <span class="bp">self</span><span class="o">.</span><span class="n">table</span> <span class="o">=</span> <span class="n">Table</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table_name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">metadata</span><span class="p">,</span> <span class="n">autoload_with</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="p">)</span>
-</span><span id="line-231">        <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key_columns</span><span class="p">,</span> <span class="nb">str</span><span class="p">),</span> <span class="s2">"Must be a single column name"</span>  <span class="c1"># for now!</span>
-</span><span id="line-232">        <span class="bp">self</span><span class="o">.</span><span class="n">key_columns</span> <span class="o">=</span> <span class="n">key_columns</span>
-</span><span id="line-233">        <span class="bp">self</span><span class="o">.</span><span class="n">_column_names</span> <span class="o">=</span> <span class="p">[</span><span class="n">col</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">columns</span><span class="p">]</span>
-</span><span id="line-234">        <span class="k">if</span> <span class="n">value_columns</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-235">            <span class="n">value_columns</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_column_names</span>
-</span><span id="line-236">        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value_columns</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="line-237">            <span class="n">value_columns</span> <span class="o">=</span> <span class="p">[</span><span class="n">value_columns</span><span class="p">]</span>
-</span><span id="line-238">        <span class="bp">self</span><span class="o">.</span><span class="n">value_columns</span> <span class="o">=</span> <span class="n">value_columns</span>
-</span><span id="line-239">        <span class="bp">self</span><span class="o">.</span><span class="n">filt</span> <span class="o">=</span> <span class="n">filt</span>
-</span><span id="line-240">        <span class="bp">self</span><span class="o">.</span><span class="n">_prepare</span><span class="p">()</span>
-</span><span id="line-241">
-</span><span id="line-242">    <span class="k">def</span><span class="w"> </span><span class="nf">_prepare</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="line-243">        <span class="bp">self</span><span class="o">.</span><span class="n">_table_selection_query</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="p">)</span>
-</span><span id="line-244">        <span class="bp">self</span><span class="o">.</span><span class="n">_key_index</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_column_names</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">key_columns</span><span class="p">)</span>
-</span><span id="line-245">        <span class="bp">self</span><span class="o">.</span><span class="n">_value_indices</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_column_names</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">value_columns</span><span class="p">))</span>
+</span><span id="line-200"><span class="k">class</span><span class="w"> </span><span class="nc">SqlBaseKvReader</span><span class="p">(</span><span class="n">Mapping</span><span class="p">):</span>
+</span><span id="line-201"><span class="w">    </span><span class="sd">"""A mapping view of a table,</span>
+</span><span id="line-202"><span class="sd">    where keys are values from a key column and values are values from a value column.</span>
+</span><span id="line-203"><span class="sd">    ``filt``, a condition on the columns (e.g. ``sqlalchemy.column("age") &gt; 30``), keeps</span>
+</span><span id="line-204"><span class="sd">    only the rows that meet it: the others are not iterated, counted nor looked up. Its</span>
+</span><span id="line-205"><span class="sd">    columns are named so, not taken from a ``Table`` of your own: the query would then be</span>
+</span><span id="line-206"><span class="sd">    about two tables. It is for reading: a write (see ``SqlBaseKvStore``) acts on all the</span>
+</span><span id="line-207"><span class="sd">    rows of its key.</span>
+</span><span id="line-208">
+</span><span id="line-209"><span class="sd">    The ``missing_key_policy`` keyword decides what a lookup of an absent key does:</span>
+</span><span id="line-210">
+</span><span id="line-211"><span class="sd">    - ``'empty'`` (the default) returns an empty result. This is the historical</span>
+</span><span id="line-212"><span class="sd">      behavior, kept as the default for backwards compatibility, but note that it</span>
+</span><span id="line-213"><span class="sd">      makes the inherited ``__contains__`` and ``get(key, default)`` lie: because</span>
+</span><span id="line-214"><span class="sd">      ``Mapping`` implements both in terms of ``__getitem__`` raising ``KeyError``,</span>
+</span><span id="line-215"><span class="sd">      every key looks present and ``get`` never returns its default.</span>
+</span><span id="line-216"><span class="sd">    - ``'raise'`` raises ``KeyError``, which is what ``collections.abc.Mapping``</span>
+</span><span id="line-217"><span class="sd">      requires and what makes ``in`` and ``get`` truthful.</span>
+</span><span id="line-218"><span class="sd">    """</span>
+</span><span id="line-219">
+</span><span id="line-220">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span id="line-221">        <span class="bp">self</span><span class="p">,</span>
+</span><span id="line-222">        <span class="n">engine</span><span class="p">,</span>
+</span><span id="line-223">        <span class="n">table_name</span><span class="p">,</span>
+</span><span id="line-224">        <span class="n">key_columns</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-225">        <span class="n">value_columns</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-226">        <span class="n">filt</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="line-227">        <span class="o">*</span><span class="p">,</span>
+</span><span id="line-228">        <span class="n">missing_key_policy</span><span class="p">:</span> <span class="n">MissingKeyPolicy</span> <span class="o">=</span> <span class="s2">"empty"</span><span class="p">,</span>
+</span><span id="line-229">    <span class="p">):</span>
+</span><span id="line-230">        <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">=</span> <span class="n">ensure_engine</span><span class="p">(</span><span class="n">engine</span><span class="p">)</span>
+</span><span id="line-231">        <span class="bp">self</span><span class="o">.</span><span class="n">missing_key_policy</span> <span class="o">=</span> <span class="n">_validate_missing_key_policy</span><span class="p">(</span><span class="n">missing_key_policy</span><span class="p">)</span>
+</span><span id="line-232">        <span class="bp">self</span><span class="o">.</span><span class="n">table_name</span> <span class="o">=</span> <span class="n">table_name</span>
+</span><span id="line-233">        <span class="n">key_columns</span> <span class="o">=</span> <span class="n">_validate_key_columns</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">table_name</span><span class="p">,</span> <span class="n">key_columns</span><span class="p">)</span>
+</span><span id="line-234">        <span class="bp">self</span><span class="o">.</span><span class="n">metadata</span> <span class="o">=</span> <span class="n">MetaData</span><span class="p">()</span>
+</span><span id="line-235">        <span class="bp">self</span><span class="o">.</span><span class="n">table</span> <span class="o">=</span> <span class="n">Table</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table_name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">metadata</span><span class="p">,</span> <span class="n">autoload_with</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="p">)</span>
+</span><span id="line-236">        <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key_columns</span><span class="p">,</span> <span class="nb">str</span><span class="p">),</span> <span class="s2">"Must be a single column name"</span>  <span class="c1"># for now!</span>
+</span><span id="line-237">        <span class="bp">self</span><span class="o">.</span><span class="n">key_columns</span> <span class="o">=</span> <span class="n">key_columns</span>
+</span><span id="line-238">        <span class="bp">self</span><span class="o">.</span><span class="n">_column_names</span> <span class="o">=</span> <span class="p">[</span><span class="n">col</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">columns</span><span class="p">]</span>
+</span><span id="line-239">        <span class="k">if</span> <span class="n">value_columns</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-240">            <span class="n">value_columns</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_column_names</span>
+</span><span id="line-241">        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value_columns</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span id="line-242">            <span class="n">value_columns</span> <span class="o">=</span> <span class="p">[</span><span class="n">value_columns</span><span class="p">]</span>
+</span><span id="line-243">        <span class="bp">self</span><span class="o">.</span><span class="n">value_columns</span> <span class="o">=</span> <span class="n">value_columns</span>
+</span><span id="line-244">        <span class="bp">self</span><span class="o">.</span><span class="n">filt</span> <span class="o">=</span> <span class="n">filt</span>
+</span><span id="line-245">        <span class="bp">self</span><span class="o">.</span><span class="n">_prepare</span><span class="p">()</span>
 </span><span id="line-246">
-</span><span id="line-247">    <span class="k">def</span><span class="w"> </span><span class="nf">_extract_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">row</span><span class="p">):</span>
-</span><span id="line-248">        <span class="k">return</span> <span class="n">row</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_key_index</span><span class="p">]</span>
-</span><span id="line-249">
-</span><span id="line-250">    <span class="k">def</span><span class="w"> </span><span class="nf">_extract_values</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">row</span><span class="p">):</span>
-</span><span id="line-251">        <span class="k">return</span> <span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_value_indices</span><span class="p">]</span>
-</span><span id="line-252">
-</span><span id="line-253">    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="line-254">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
-</span><span id="line-255">            <span class="n">result</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_table_selection_query</span><span class="p">)</span>
-</span><span id="line-256">            <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
-</span><span id="line-257">                <span class="k">yield</span> <span class="bp">self</span><span class="o">.</span><span class="n">_extract_key</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+</span><span id="line-247">    <span class="k">def</span><span class="w"> </span><span class="nf">_prepare</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="line-248">        <span class="bp">self</span><span class="o">.</span><span class="n">_table_selection_query</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_filtered</span><span class="p">(</span><span class="n">select</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="p">))</span>
+</span><span id="line-249">        <span class="bp">self</span><span class="o">.</span><span class="n">_key_index</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_column_names</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">key_columns</span><span class="p">)</span>
+</span><span id="line-250">        <span class="bp">self</span><span class="o">.</span><span class="n">_value_indices</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_column_names</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">value_columns</span><span class="p">))</span>
+</span><span id="line-251">
+</span><span id="line-252">    <span class="k">def</span><span class="w"> </span><span class="nf">_filtered</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">query</span><span class="p">):</span>
+</span><span id="line-253">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">filt</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-254">            <span class="k">return</span> <span class="n">query</span>
+</span><span id="line-255">        <span class="c1"># and_: a boolean column alone becomes a comparison where the database needs</span>
+</span><span id="line-256">        <span class="c1"># one (SQL Server). Grouping: a text in it may hold an OR.</span>
+</span><span id="line-257">        <span class="k">return</span> <span class="n">query</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">Grouping</span><span class="p">(</span><span class="n">and_</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">filt</span><span class="p">)))</span>
 </span><span id="line-258">
-</span><span id="line-259">    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="line-260">        <span class="c1"># Note: A SELECT's ``rowcount`` is -1 on drivers that don't pre-buffer</span>
-</span><span id="line-261">        <span class="c1"># results (SQLite, for one), so the row count has to be asked for directly.</span>
-</span><span id="line-262">        <span class="n">query</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">func</span><span class="o">.</span><span class="n">count</span><span class="p">())</span><span class="o">.</span><span class="n">select_from</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="p">)</span>
-</span><span id="line-263">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
-</span><span id="line-264">            <span class="k">return</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">)</span><span class="o">.</span><span class="n">scalar_one</span><span class="p">()</span>
-</span><span id="line-265">
-</span><span id="line-266">    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
-</span><span id="line-267">        <span class="n">query</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_table_selection_query</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">c</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">key_columns</span><span class="p">]</span> <span class="o">==</span> <span class="n">key</span><span class="p">)</span>
-</span><span id="line-268">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
-</span><span id="line-269">            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">missing_key_policy</span> <span class="o">==</span> <span class="s2">"raise"</span><span class="p">:</span>
-</span><span id="line-270">                <span class="n">rows</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
-</span><span id="line-271">                <span class="k">if</span> <span class="ow">not</span> <span class="n">rows</span><span class="p">:</span>
-</span><span id="line-272">                    <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-</span><span id="line-273">                <span class="k">return</span> <span class="nb">map</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_extract_values</span><span class="p">,</span> <span class="n">rows</span><span class="p">)</span>
-</span><span id="line-274">            <span class="k">try</span><span class="p">:</span>
-</span><span id="line-275">                <span class="n">result</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
-</span><span id="line-276">                <span class="k">return</span> <span class="nb">map</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_extract_values</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">fetchall</span><span class="p">())</span>
-</span><span id="line-277">            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-</span><span id="line-278">                <span class="c1"># Note: Narrowed from a bare ``except`` so that KeyboardInterrupt</span>
-</span><span id="line-279">                <span class="c1"># and SystemExit are no longer swallowed.</span>
-</span><span id="line-280">                <span class="k">return</span> <span class="kc">None</span></div>
+</span><span id="line-259">    <span class="k">def</span><span class="w"> </span><span class="nf">_extract_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">row</span><span class="p">):</span>
+</span><span id="line-260">        <span class="k">return</span> <span class="n">row</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_key_index</span><span class="p">]</span>
+</span><span id="line-261">
+</span><span id="line-262">    <span class="k">def</span><span class="w"> </span><span class="nf">_extract_values</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">row</span><span class="p">):</span>
+</span><span id="line-263">        <span class="k">return</span> <span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_value_indices</span><span class="p">]</span>
+</span><span id="line-264">
+</span><span id="line-265">    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="line-266">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
+</span><span id="line-267">            <span class="n">result</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_table_selection_query</span><span class="p">)</span>
+</span><span id="line-268">            <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
+</span><span id="line-269">                <span class="k">yield</span> <span class="bp">self</span><span class="o">.</span><span class="n">_extract_key</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+</span><span id="line-270">
+</span><span id="line-271">    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="line-272">        <span class="c1"># Note: A SELECT's ``rowcount`` is -1 on drivers that don't pre-buffer</span>
+</span><span id="line-273">        <span class="c1"># results (SQLite, for one), so the row count has to be asked for directly.</span>
+</span><span id="line-274">        <span class="n">query</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_filtered</span><span class="p">(</span><span class="n">select</span><span class="p">(</span><span class="n">func</span><span class="o">.</span><span class="n">count</span><span class="p">())</span><span class="o">.</span><span class="n">select_from</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="p">))</span>
+</span><span id="line-275">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
+</span><span id="line-276">            <span class="k">return</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">)</span><span class="o">.</span><span class="n">scalar_one</span><span class="p">()</span>
+</span><span id="line-277">
+</span><span id="line-278">    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
+</span><span id="line-279">        <span class="n">query</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_table_selection_query</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">c</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">key_columns</span><span class="p">]</span> <span class="o">==</span> <span class="n">key</span><span class="p">)</span>
+</span><span id="line-280">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
+</span><span id="line-281">            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">missing_key_policy</span> <span class="o">==</span> <span class="s2">"raise"</span><span class="p">:</span>
+</span><span id="line-282">                <span class="n">rows</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+</span><span id="line-283">                <span class="k">if</span> <span class="ow">not</span> <span class="n">rows</span><span class="p">:</span>
+</span><span id="line-284">                    <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+</span><span id="line-285">                <span class="k">return</span> <span class="nb">map</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_extract_values</span><span class="p">,</span> <span class="n">rows</span><span class="p">)</span>
+</span><span id="line-286">            <span class="k">try</span><span class="p">:</span>
+</span><span id="line-287">                <span class="n">result</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
+</span><span id="line-288">                <span class="k">return</span> <span class="nb">map</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_extract_values</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">fetchall</span><span class="p">())</span>
+</span><span id="line-289">            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+</span><span id="line-290">                <span class="c1"># Note: Narrowed from a bare ``except`` so that KeyboardInterrupt</span>
+</span><span id="line-291">                <span class="c1"># and SystemExit are no longer swallowed.</span>
+</span><span id="line-292">                <span class="k">return</span> <span class="kc">None</span></div>
 
-</span><span id="line-281">
-</span><span id="line-282">    <span class="c1"># def __getitem__(self, key):</span>
-</span><span id="line-283">    <span class="c1">#     query = select(self.table).where(self.table.c[self.key_columns] == key)</span>
-</span><span id="line-284">    <span class="c1">#     with self.engine.connect() as connection:</span>
-</span><span id="line-285">    <span class="c1">#         result = connection.execute(query)</span>
-</span><span id="line-286">    <span class="c1">#         item = result.first()</span>
-</span><span id="line-287">    <span class="c1">#         item_values = {}</span>
-</span><span id="line-288">    <span class="c1">#         i = 0</span>
-</span><span id="line-289">    <span class="c1">#         for c in self.table.columns:</span>
-</span><span id="line-290">    <span class="c1">#             item_values[c.name] = item[i]</span>
-</span><span id="line-291">    <span class="c1">#             i += 1</span>
-</span><span id="line-292">
-</span><span id="line-293">    <span class="c1"># return item_values</span>
-</span><span id="line-294">    <span class="c1"># # return map(self._extract_values, result.fetchall())</span>
-</span><span id="line-295">
-</span><span id="line-296">
-</span><span id="line-297"><span class="c1"># TODO: Needs to be made compliant with the "Base" strategy (see SqlBaseKvReader)</span>
-</span><span id="line-298"><span class="c1">#    For example, perhaps values are not dicts, but lists of rows</span>
+</span><span id="line-293">
+</span><span id="line-294">    <span class="c1"># def __getitem__(self, key):</span>
+</span><span id="line-295">    <span class="c1">#     query = select(self.table).where(self.table.c[self.key_columns] == key)</span>
+</span><span id="line-296">    <span class="c1">#     with self.engine.connect() as connection:</span>
+</span><span id="line-297">    <span class="c1">#         result = connection.execute(query)</span>
+</span><span id="line-298">    <span class="c1">#         item = result.first()</span>
+</span><span id="line-299">    <span class="c1">#         item_values = {}</span>
+</span><span id="line-300">    <span class="c1">#         i = 0</span>
+</span><span id="line-301">    <span class="c1">#         for c in self.table.columns:</span>
+</span><span id="line-302">    <span class="c1">#             item_values[c.name] = item[i]</span>
+</span><span id="line-303">    <span class="c1">#             i += 1</span>
+</span><span id="line-304">
+</span><span id="line-305">    <span class="c1"># return item_values</span>
+</span><span id="line-306">    <span class="c1"># # return map(self._extract_values, result.fetchall())</span>
+</span><span id="line-307">
+</span><span id="line-308">
+</span><span id="line-309"><span class="c1"># TODO: Needs to be made compliant with the "Base" strategy (see SqlBaseKvReader)</span>
+</span><span id="line-310"><span class="c1">#    For example, perhaps values are not dicts, but lists of rows</span>
 <div class="viewcode-block" id="SqlBaseKvStore">
 <a class="viewcode-back" href="../../_autosummary/sqldol.base.html#sqldol.base.SqlBaseKvStore">[docs]</a>
-</span><span id="line-299"><span class="k">class</span><span class="w"> </span><span class="nc">SqlBaseKvStore</span><span class="p">(</span><span class="n">SqlBaseKvReader</span><span class="p">,</span> <span class="n">MutableMapping</span><span class="p">):</span>
-</span><span id="line-300">    <span class="k">def</span><span class="w"> </span><span class="nf">_key_column</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">column_name</span><span class="p">):</span>
-</span><span id="line-301"><span class="w">        </span><span class="sd">"""The ``Column`` object named ``column_name``, or an informative ``ValueError``.</span>
-</span><span id="line-302">
-</span><span id="line-303"><span class="sd">        Going through ``self.table.c`` means a column name is never spliced into SQL</span>
-</span><span id="line-304"><span class="sd">        text: only names the table actually has can be used, and SQLAlchemy quotes</span>
-</span><span id="line-305"><span class="sd">        them as the dialect requires. As with unquoted names in SQL, a name that</span>
-</span><span id="line-306"><span class="sd">        matches no column exactly but exactly one column case-insensitively</span>
-</span><span id="line-307"><span class="sd">        resolves to that column.</span>
-</span><span id="line-308">
-</span><span id="line-309"><span class="sd">        An unknown column is a ``ValueError``, not a ``KeyError``, so that a typo is</span>
-</span><span id="line-310"><span class="sd">        not mistaken for "that key is absent" by callers catching ``KeyError``.</span>
-</span><span id="line-311"><span class="sd">        """</span>
-</span><span id="line-312">        <span class="k">if</span> <span class="n">column_name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">c</span><span class="p">:</span>
-</span><span id="line-313">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">c</span><span class="p">[</span><span class="n">column_name</span><span class="p">]</span>
-</span><span id="line-314">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">column_name</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="line-315">            <span class="n">matches</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">c</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="n">column_name</span><span class="o">.</span><span class="n">lower</span><span class="p">()]</span>
-</span><span id="line-316">            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">matches</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-</span><span id="line-317">                <span class="k">return</span> <span class="n">matches</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-</span><span id="line-318">        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-319">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">column_name</span><span class="si">!r}</span><span class="s2"> is not a column of table </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">table_name</span><span class="si">!r}</span><span class="s2">. "</span>
-</span><span id="line-320">            <span class="sa">f</span><span class="s2">"Its columns are </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_column_names</span><span class="si">}</span><span class="s2">."</span>
-</span><span id="line-321">        <span class="p">)</span>
-</span><span id="line-322">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-</span><span id="line-323">
-</span><span id="line-324">    <span class="k">def</span><span class="w"> </span><span class="nf">_mk_column_filter</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
-</span><span id="line-325"><span class="w">        </span><span class="sd">"""The ``WHERE`` clause selecting the rows of ``key``.</span>
-</span><span id="line-326">
-</span><span id="line-327"><span class="sd">        A ``Mapping`` key is a ``{column_name: value, ...}`` conjunction; any other key</span>
-</span><span id="line-328"><span class="sd">        is the value of the (single) key column. Values are always bound parameters,</span>
-</span><span id="line-329"><span class="sd">        never interpolated into SQL text, so keys containing quotes, semicolons or</span>
-</span><span id="line-330"><span class="sd">        ``--`` are matched literally. For non-mapping keys this is the same</span>
-</span><span id="line-331"><span class="sd">        comparison ``__getitem__`` makes.</span>
-</span><span id="line-332"><span class="sd">        """</span>
-</span><span id="line-333">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">):</span>
-</span><span id="line-334">            <span class="k">if</span> <span class="ow">not</span> <span class="n">key</span><span class="p">:</span>
-</span><span id="line-335">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"A mapping key must name at least one column"</span><span class="p">)</span>
-</span><span id="line-336">            <span class="k">return</span> <span class="n">and_</span><span class="p">(</span><span class="o">*</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_key_column</span><span class="p">(</span><span class="n">col</span><span class="p">)</span> <span class="o">==</span> <span class="n">val</span> <span class="k">for</span> <span class="n">col</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="n">key</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
-</span><span id="line-337">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">(</span><span class="nb">tuple</span><span class="p">,</span> <span class="nb">list</span><span class="p">)):</span>
-</span><span id="line-338">            <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-339">                <span class="sa">f</span><span class="s2">"Only a single key column (</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">key_columns</span><span class="si">!r}</span><span class="s2">) is supported, so a "</span>
-</span><span id="line-340">                <span class="sa">f</span><span class="s2">"key can't be a </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">. To match several columns, use "</span>
-</span><span id="line-341">                <span class="sa">f</span><span class="s2">"a mapping key: </span><span class="se">{{</span><span class="s2">column_name: value, ...</span><span class="se">}}</span><span class="s2">."</span>
-</span><span id="line-342">            <span class="p">)</span>
-</span><span id="line-343">            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-</span><span id="line-344">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_key_column</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">key_columns</span><span class="p">)</span> <span class="o">==</span> <span class="n">key</span>
-</span><span id="line-345">
-</span><span id="line-346">    <span class="k">def</span><span class="w"> </span><span class="fm">__setitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
-</span><span id="line-347">        <span class="nb">filter</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mk_column_filter</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-</span><span id="line-348">        <span class="n">query</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_table_selection_query</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="nb">filter</span><span class="p">)</span>
-</span><span id="line-349">
-</span><span id="line-350">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
-</span><span id="line-351">            <span class="c1"># Note: Existence is asked of the rows themselves, not of ``rowcount``,</span>
-</span><span id="line-352">            <span class="c1"># which a SELECT reports as -1 on drivers that don't pre-buffer results</span>
-</span><span id="line-353">            <span class="c1"># (SQLite, for one) -- the same trap ``__len__`` used to fall into. Going</span>
-</span><span id="line-354">            <span class="c1"># by ``rowcount`` there made every write to an existing key an INSERT, so</span>
-</span><span id="line-355">            <span class="c1"># the table grew a duplicate row and the old value kept being read back.</span>
-</span><span id="line-356">            <span class="n">key_is_present</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+</span><span id="line-311"><span class="k">class</span><span class="w"> </span><span class="nc">SqlBaseKvStore</span><span class="p">(</span><span class="n">SqlBaseKvReader</span><span class="p">,</span> <span class="n">MutableMapping</span><span class="p">):</span>
+</span><span id="line-312">    <span class="k">def</span><span class="w"> </span><span class="nf">_key_column</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">column_name</span><span class="p">):</span>
+</span><span id="line-313"><span class="w">        </span><span class="sd">"""The ``Column`` object named ``column_name``, or an informative ``ValueError``.</span>
+</span><span id="line-314">
+</span><span id="line-315"><span class="sd">        Going through ``self.table.c`` means a column name is never spliced into SQL</span>
+</span><span id="line-316"><span class="sd">        text: only names the table actually has can be used, and SQLAlchemy quotes</span>
+</span><span id="line-317"><span class="sd">        them as the dialect requires. As with unquoted names in SQL, a name that</span>
+</span><span id="line-318"><span class="sd">        matches no column exactly but exactly one column case-insensitively</span>
+</span><span id="line-319"><span class="sd">        resolves to that column.</span>
+</span><span id="line-320">
+</span><span id="line-321"><span class="sd">        An unknown column is a ``ValueError``, not a ``KeyError``, so that a typo is</span>
+</span><span id="line-322"><span class="sd">        not mistaken for "that key is absent" by callers catching ``KeyError``.</span>
+</span><span id="line-323"><span class="sd">        """</span>
+</span><span id="line-324">        <span class="k">if</span> <span class="n">column_name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">c</span><span class="p">:</span>
+</span><span id="line-325">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">c</span><span class="p">[</span><span class="n">column_name</span><span class="p">]</span>
+</span><span id="line-326">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">column_name</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span id="line-327">            <span class="n">matches</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">c</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="n">column_name</span><span class="o">.</span><span class="n">lower</span><span class="p">()]</span>
+</span><span id="line-328">            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">matches</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+</span><span id="line-329">                <span class="k">return</span> <span class="n">matches</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="line-330">        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-331">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">column_name</span><span class="si">!r}</span><span class="s2"> is not a column of table </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">table_name</span><span class="si">!r}</span><span class="s2">. "</span>
+</span><span id="line-332">            <span class="sa">f</span><span class="s2">"Its columns are </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_column_names</span><span class="si">}</span><span class="s2">."</span>
+</span><span id="line-333">        <span class="p">)</span>
+</span><span id="line-334">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+</span><span id="line-335">
+</span><span id="line-336">    <span class="k">def</span><span class="w"> </span><span class="nf">_mk_column_filter</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
+</span><span id="line-337"><span class="w">        </span><span class="sd">"""The ``WHERE`` clause selecting the rows of ``key``.</span>
+</span><span id="line-338">
+</span><span id="line-339"><span class="sd">        A ``Mapping`` key is a ``{column_name: value, ...}`` conjunction; any other key</span>
+</span><span id="line-340"><span class="sd">        is the value of the (single) key column. Values are always bound parameters,</span>
+</span><span id="line-341"><span class="sd">        never interpolated into SQL text, so keys containing quotes, semicolons or</span>
+</span><span id="line-342"><span class="sd">        ``--`` are matched literally. For non-mapping keys this is the same</span>
+</span><span id="line-343"><span class="sd">        comparison ``__getitem__`` makes.</span>
+</span><span id="line-344"><span class="sd">        """</span>
+</span><span id="line-345">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">):</span>
+</span><span id="line-346">            <span class="k">if</span> <span class="ow">not</span> <span class="n">key</span><span class="p">:</span>
+</span><span id="line-347">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"A mapping key must name at least one column"</span><span class="p">)</span>
+</span><span id="line-348">            <span class="k">return</span> <span class="n">and_</span><span class="p">(</span><span class="o">*</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_key_column</span><span class="p">(</span><span class="n">col</span><span class="p">)</span> <span class="o">==</span> <span class="n">val</span> <span class="k">for</span> <span class="n">col</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="n">key</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
+</span><span id="line-349">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">(</span><span class="nb">tuple</span><span class="p">,</span> <span class="nb">list</span><span class="p">)):</span>
+</span><span id="line-350">            <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-351">                <span class="sa">f</span><span class="s2">"Only a single key column (</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">key_columns</span><span class="si">!r}</span><span class="s2">) is supported, so a "</span>
+</span><span id="line-352">                <span class="sa">f</span><span class="s2">"key can't be a </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">. To match several columns, use "</span>
+</span><span id="line-353">                <span class="sa">f</span><span class="s2">"a mapping key: </span><span class="se">{{</span><span class="s2">column_name: value, ...</span><span class="se">}}</span><span class="s2">."</span>
+</span><span id="line-354">            <span class="p">)</span>
+</span><span id="line-355">            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+</span><span id="line-356">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_key_column</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">key_columns</span><span class="p">)</span> <span class="o">==</span> <span class="n">key</span>
 </span><span id="line-357">
-</span><span id="line-358">            <span class="k">if</span> <span class="n">key_is_present</span><span class="p">:</span>
-</span><span id="line-359">                <span class="n">query</span> <span class="o">=</span> <span class="n">update</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">(</span><span class="o">**</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="nb">filter</span><span class="p">)</span>
-</span><span id="line-360">            <span class="k">else</span><span class="p">:</span>
-</span><span id="line-361">                <span class="n">query</span> <span class="o">=</span> <span class="n">insert</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">(</span><span class="o">**</span><span class="n">value</span><span class="p">)</span>
-</span><span id="line-362">
-</span><span id="line-363">            <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
-</span><span id="line-364">            <span class="n">connection</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>  <span class="c1"># TODO: Add in the context manager?</span>
-</span><span id="line-365">
-</span><span id="line-366">        <span class="c1"># TODO: Should we return something useful?</span>
-</span><span id="line-367">
-</span><span id="line-368">    <span class="k">def</span><span class="w"> </span><span class="fm">__delitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-369">        <span class="nb">filter</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mk_column_filter</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-</span><span id="line-370">        <span class="n">query</span> <span class="o">=</span> <span class="n">delete</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="nb">filter</span><span class="p">)</span>
-</span><span id="line-371">
-</span><span id="line-372">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
-</span><span id="line-373">            <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
-</span><span id="line-374">            <span class="n">connection</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>  <span class="c1"># TODO: Add in the context manager?</span></div>
+</span><span id="line-358">    <span class="k">def</span><span class="w"> </span><span class="nf">_is_same</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">column_name</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="line-359"><span class="w">        </span><span class="sd">"""Whether two values are one in a column: ``1`` and ``"1"`` are if it has ints.</span>
+</span><span id="line-360">
+</span><span id="line-361"><span class="sd">        An SQL expression counts as the same: only the database knows its value.</span>
+</span><span id="line-362"><span class="sd">        """</span>
+</span><span id="line-363">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">ClauseElement</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">ClauseElement</span><span class="p">):</span>
+</span><span id="line-364">            <span class="k">return</span> <span class="kc">True</span>
+</span><span id="line-365">        <span class="k">if</span> <span class="n">a</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">b</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-366">            <span class="k">return</span> <span class="n">a</span> <span class="ow">is</span> <span class="n">b</span>
+</span><span id="line-367">        <span class="k">if</span> <span class="n">a</span> <span class="o">==</span> <span class="n">b</span> <span class="ow">or</span> <span class="nb">str</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">==</span> <span class="nb">str</span><span class="p">(</span><span class="n">b</span><span class="p">):</span>
+</span><span id="line-368">            <span class="k">return</span> <span class="kc">True</span>
+</span><span id="line-369">        <span class="k">try</span><span class="p">:</span>
+</span><span id="line-370">            <span class="n">of_column</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="o">.</span><span class="n">c</span><span class="p">[</span><span class="n">column_name</span><span class="p">]</span><span class="o">.</span><span class="n">type</span><span class="o">.</span><span class="n">python_type</span>
+</span><span id="line-371">            <span class="k">if</span> <span class="n">of_column</span> <span class="ow">is</span> <span class="nb">bool</span><span class="p">:</span>  <span class="c1"># any text but "" would be True</span>
+</span><span id="line-372">                <span class="k">return</span> <span class="kc">False</span>
+</span><span id="line-373">            <span class="k">if</span> <span class="nb">issubclass</span><span class="p">(</span><span class="n">of_column</span><span class="p">,</span> <span class="n">date</span><span class="p">):</span>  <span class="c1"># datetime too</span>
+</span><span id="line-374">                <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="p">(</span><span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">x</span><span class="p">))</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">))</span>
+</span><span id="line-375">                <span class="k">return</span> <span class="n">a</span> <span class="o">==</span> <span class="n">b</span> <span class="k">if</span> <span class="n">of_column</span> <span class="ow">is</span> <span class="n">datetime</span> <span class="k">else</span> <span class="n">a</span><span class="o">.</span><span class="n">date</span><span class="p">()</span> <span class="o">==</span> <span class="n">b</span><span class="o">.</span><span class="n">date</span><span class="p">()</span>
+</span><span id="line-376">            <span class="k">return</span> <span class="n">of_column</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">a</span><span class="p">))</span> <span class="o">==</span> <span class="n">of_column</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">b</span><span class="p">))</span>
+</span><span id="line-377">        <span class="k">except</span> <span class="p">(</span><span class="ne">NotImplementedError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">ArithmeticError</span><span class="p">):</span>
+</span><span id="line-378">            <span class="k">return</span> <span class="kc">False</span>
+</span><span id="line-379">
+</span><span id="line-380">    <span class="k">def</span><span class="w"> </span><span class="nf">_new_row</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span id="line-381"><span class="w">        </span><span class="sd">"""The columns of ``value`` with those of ``key``, which it need not repeat."""</span>
+</span><span id="line-382">        <span class="n">key</span> <span class="o">=</span> <span class="n">key</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span> <span class="k">else</span> <span class="p">{</span><span class="bp">self</span><span class="o">.</span><span class="n">key_columns</span><span class="p">:</span> <span class="n">key</span><span class="p">}</span>
+</span><span id="line-383">        <span class="n">columns</span> <span class="o">=</span> <span class="p">[(</span><span class="bp">self</span><span class="o">.</span><span class="n">_key_column</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">key</span><span class="o">.</span><span class="n">items</span><span class="p">()]</span>
+</span><span id="line-384">        <span class="n">key_values</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-385">            <span class="n">c</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="n">v</span>
+</span><span id="line-386">            <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">columns</span>
+</span><span id="line-387">            <span class="c1"># not written: what the database computes, and a None that cannot be a key</span>
+</span><span id="line-388">            <span class="c1"># (it stands for a key that the database gives, or the value)</span>
+</span><span id="line-389">            <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">computed</span> <span class="ow">is</span> <span class="kc">None</span>
+</span><span id="line-390">            <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">v</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">primary_key</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">c</span><span class="o">.</span><span class="n">nullable</span><span class="p">))</span>
+</span><span id="line-391">        <span class="p">}</span>
+</span><span id="line-392">        <span class="k">for</span> <span class="n">col</span><span class="p">,</span> <span class="n">key_value</span> <span class="ow">in</span> <span class="n">key_values</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span id="line-393">            <span class="k">if</span> <span class="n">col</span> <span class="ow">in</span> <span class="n">value</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_same</span><span class="p">(</span><span class="n">col</span><span class="p">,</span> <span class="n">value</span><span class="p">[</span><span class="n">col</span><span class="p">],</span> <span class="n">key_value</span><span class="p">):</span>
+</span><span id="line-394">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="line-395">                    <span class="sa">f</span><span class="s2">"The value's </span><span class="si">{</span><span class="n">col</span><span class="si">!r}</span><span class="s2"> (</span><span class="si">{</span><span class="n">value</span><span class="p">[</span><span class="n">col</span><span class="p">]</span><span class="si">!r}</span><span class="s2">) is not the key's (</span><span class="si">{</span><span class="n">key_value</span><span class="si">!r}</span><span class="s2">)"</span>
+</span><span id="line-396">                <span class="p">)</span>
+</span><span id="line-397">        <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">key_values</span><span class="p">,</span> <span class="o">**</span><span class="n">value</span><span class="p">}</span>
+</span><span id="line-398">
+</span><span id="line-399">    <span class="k">def</span><span class="w"> </span><span class="fm">__setitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+</span><span id="line-400"><span class="w">        </span><span class="sd">"""Write the columns of ``value`` in the row of ``key``, or in a new row.</span>
+</span><span id="line-401">
+</span><span id="line-402"><span class="sd">        A new row holds the key too: a ``ValueError`` if ``value`` names another one</span>
+</span><span id="line-403"><span class="sd">        (a key that the database computes is neither written nor checked).</span>
+</span><span id="line-404"><span class="sd">        """</span>
+</span><span id="line-405">        <span class="nb">filter</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mk_column_filter</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+</span><span id="line-406">        <span class="n">query</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="nb">filter</span><span class="p">)</span>
+</span><span id="line-407">
+</span><span id="line-408">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
+</span><span id="line-409">            <span class="c1"># Note: Existence is asked of the rows themselves, not of ``rowcount``,</span>
+</span><span id="line-410">            <span class="c1"># which a SELECT reports as -1 on drivers that don't pre-buffer results</span>
+</span><span id="line-411">            <span class="c1"># (SQLite, for one) -- the same trap ``__len__`` used to fall into. Going</span>
+</span><span id="line-412">            <span class="c1"># by ``rowcount`` there made every write to an existing key an INSERT, so</span>
+</span><span id="line-413">            <span class="c1"># the table grew a duplicate row and the old value kept being read back.</span>
+</span><span id="line-414">            <span class="n">key_is_present</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+</span><span id="line-415">
+</span><span id="line-416">            <span class="k">if</span> <span class="n">key_is_present</span><span class="p">:</span>
+</span><span id="line-417">                <span class="n">query</span> <span class="o">=</span> <span class="n">update</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">(</span><span class="o">**</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="nb">filter</span><span class="p">)</span>
+</span><span id="line-418">            <span class="k">else</span><span class="p">:</span>
+</span><span id="line-419">                <span class="n">query</span> <span class="o">=</span> <span class="n">insert</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">(</span><span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">_new_row</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">))</span>
+</span><span id="line-420">
+</span><span id="line-421">            <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
+</span><span id="line-422">            <span class="n">connection</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>  <span class="c1"># TODO: Add in the context manager?</span>
+</span><span id="line-423">
+</span><span id="line-424">        <span class="c1"># TODO: Should we return something useful?</span>
+</span><span id="line-425">
+</span><span id="line-426">    <span class="k">def</span><span class="w"> </span><span class="fm">__delitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-427">        <span class="nb">filter</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mk_column_filter</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+</span><span id="line-428">        <span class="n">query</span> <span class="o">=</span> <span class="n">delete</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="nb">filter</span><span class="p">)</span>
+</span><span id="line-429">
+</span><span id="line-430">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
+</span><span id="line-431">            <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
+</span><span id="line-432">            <span class="n">connection</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>  <span class="c1"># TODO: Add in the context manager?</span></div>
 
-</span><span id="line-375">
-</span><span id="line-376">        <span class="c1"># TODO: Should we return something useful?</span>
-</span><span id="line-377">
-</span><span id="line-378">
-</span><span id="line-379"><span class="n">SqlKvStore</span> <span class="o">=</span> <span class="n">SqlBaseKvStore</span>
+</span><span id="line-433">
+</span><span id="line-434">        <span class="c1"># TODO: Should we return something useful?</span>
+</span><span id="line-435">
+</span><span id="line-436">
+</span><span id="line-437"><span class="n">SqlKvStore</span> <span class="o">=</span> <span class="n">SqlBaseKvStore</span>
 </span></code></pre></div>
     </div></div>
           </main>
@@ -573,7 +631,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=71734efd"></script>
+    <script src="../../_static/documentation_options.js?v=9969ed3f"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

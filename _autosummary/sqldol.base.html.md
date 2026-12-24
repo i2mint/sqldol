@@ -30,7 +30,11 @@ Bases: [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collec
 
 A mapping view of a table,
 where keys are values from a key column and values are values from a value column.
-There’s also a filter function that can be used to filter the rows.
+`filt`, a condition on the columns (e.g. `sqlalchemy.column("age") > 30`), keeps
+only the rows that meet it: the others are not iterated, counted nor looked up. Its
+columns are named so, not taken from a `Table` of your own: the query would then be
+about two tables. It is for reading: a write (see `SqlBaseKvStore`) acts on all the
+rows of its key.
 
 The `missing_key_policy` keyword decides what a lookup of an absent key does:
 
