@@ -114,3 +114,31 @@ def test_a_date_key_may_be_repeated_as_a_datetime():
     store = SqlDictStore(engine, "days", key_columns="day")
     store[DAY] = {"day": datetime(2024, 1, 2), "v": 1}
     assert store[DAY] == {"day": DAY, "v": 1}
+
+
+def _store_of(ddl):
+    engine = create_engine("sqlite:///:memory:")
+    with engine.begin() as connection:
+        connection.execute(text(ddl))
+    return SqlDictStore(engine, "t", key_columns="id")
+
+
+@pytest.mark.parametrize(
+    "id_column",
+    ["id INTEGER PRIMARY KEY", "id TEXT NOT NULL DEFAULT (lower(hex(randomblob(4))))"],
+)
+def test_a_none_key_leaves_the_key_to_the_database_or_the_value(id_column):
+    store = _store_of(f"CREATE TABLE t ({id_column}, name TEXT)")
+    store[None] = {"name": "x"}
+    (key,) = store
+    assert key is not None and store[key]["name"] == "x"
+    store[None] = {"id": 5, "name": "y"}
+    assert len(store) == 2 and store[5]["name"] == "y"
+
+
+def test_a_key_that_the_database_computes_is_not_written():
+    store = _store_of(
+        "CREATE TABLE t (a TEXT, b TEXT, id TEXT GENERATED ALWAYS AS (a || '-' || b) STORED)"
+    )
+    store["p-q"] = {"a": "p", "b": "q"}
+    assert store["p-q"] == {"a": "p", "b": "q", "id": "p-q"}

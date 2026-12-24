@@ -30,7 +30,13 @@ OR = "age > 30 OR age < 5"
 
 
 @pytest.mark.parametrize(
-    "filt", [text(OR), literal_column(OR), and_(text(OR), column("id") != "zz")]
+    "filt",
+    [
+        text(OR),
+        literal_column(OR),
+        and_(text(OR), column("id") != "zz"),
+        lambda: text("age > 30 OR age < 5"),
+    ],
 )
 def test_a_text_with_an_or_is_kept_together(engine, filt):
     kwargs = dict(filt=filt, missing_key_policy="raise")

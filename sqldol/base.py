@@ -201,8 +201,10 @@ class SqlBaseKvReader(Mapping):
     """A mapping view of a table,
     where keys are values from a key column and values are values from a value column.
     ``filt``, a condition on the columns (e.g. ``sqlalchemy.column("age") > 30``), keeps
-    only the rows that meet it: the others are not iterated, counted nor looked up. It
-    is for reading: a write (see ``SqlBaseKvStore``) acts on all the rows of its key.
+    only the rows that meet it: the others are not iterated, counted nor looked up. Its
+    columns are named so, not taken from a ``Table`` of your own: the query would then be
+    about two tables. It is for reading: a write (see ``SqlBaseKvStore``) acts on all the
+    rows of its key.
 
     The ``missing_key_policy`` keyword decides what a lookup of an absent key does:
 
@@ -250,12 +252,9 @@ class SqlBaseKvReader(Mapping):
     def _filtered(self, query):
         if self.filt is None:
             return query
-        filt = self.filt
-        if isinstance(filt, ClauseElement):
-            # and_: a boolean column alone becomes a comparison where the database
-            # needs one (SQL Server). Grouping: a text in it may hold an OR.
-            filt = Grouping(and_(filt))
-        return query.where(filt)
+        # and_: a boolean column alone becomes a comparison where the database needs
+        # one (SQL Server). Grouping: a text in it may hold an OR.
+        return query.where(Grouping(and_(self.filt)))
 
     def _extract_key(self, row):
         return row[self._key_index]
@@ -380,8 +379,16 @@ class SqlBaseKvStore(SqlBaseKvReader, MutableMapping):
 
     def _new_row(self, key, value) -> dict:
         """The columns of ``value`` with those of ``key``, which it need not repeat."""
-        key_values = key if isinstance(key, Mapping) else {self.key_columns: key}
-        key_values = {self._key_column(c).name: v for c, v in key_values.items()}
+        key = key if isinstance(key, Mapping) else {self.key_columns: key}
+        columns = [(self._key_column(name), v) for name, v in key.items()]
+        key_values = {
+            c.name: v
+            for c, v in columns
+            # not written: what the database computes, and a None that cannot be a key
+            # (it stands for a key that the database gives, or the value)
+            if c.computed is None
+            and not (v is None and (c.primary_key or not c.nullable))
+        }
         for col, key_value in key_values.items():
             if col in value and not self._is_same(col, value[col], key_value):
                 raise ValueError(
